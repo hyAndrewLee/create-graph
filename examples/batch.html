@@ -84,7 +84,7 @@ body.pg { margin:0; background:var(--pg-paper) } .pg *, .pg *::before, .pg *::af
   </section><aside class="pg-inspector" aria-label="Details"><span class="pg-kicker">Inspector</span><div id="detail" aria-live="polite"></div></aside></div>
   <footer class="pg-foot"><span>Select an item to highlight its connections; other lines and cards fade. Esc clears the item. All paths resets the flow.</span><a id="other-plan" href="?plan=handoff">Compare examples →</a></footer>
   <noscript>The interactive diagram requires JavaScript. No network or sign-in is needed.</noscript>
-</main><script type="application/json" id="plans">[{"id":"batch","title":"Batch admission","caption":"Follow one batch from a schema check to a write or a review queue.","intro":"Both paths check the same header. The result determines whether another worker is called.","boundary":"A phase contains a worker; a worker contains a function. An arrow between boxes connects their steps, not every item inside.","nodes":[{"id":"etl","kind":"phase","title":"ETL load","parent":null,"what":"Admit a batch to storage or stop it for review.","why":"Keep mismatched records out of storage."},{"id":"intake","kind":"worker","title":"Intake worker","parent":"etl","what":"Inspect the incoming batch and choose a destination.","why":"One worker owns admission; it does not own persistence."},{"id":"validate","kind":"function","title":"Validate batch","parent":"intake","what":"Read the header and compare its fields with the expected schema.","why":"Make the same admission decision for the same input."},{"id":"read","kind":"step","title":"Read header","parent":"validate","what":"Read field names from the batch header.","why":"Use the declared schema before processing any rows."},{"id":"check","kind":"decision","title":"Check schema","parent":"validate","what":"Compare the observed fields with the expected fields.","why":"This decision separates the write and review scenarios."},{"id":"load","kind":"worker","title":"Load worker","parent":"etl","what":"Accept valid batches and write their records.","why":"Keep the write operation separate from admission."},{"id":"write","kind":"step","title":"Write records","parent":"load","what":"Persist the accepted batch.","why":"Only records from a matching schema should be written."},{"id":"hold","kind":"outcome","title":"Review queue","parent":"etl","what":"Hold the batch with its schema mismatch for review.","why":"Do not silently load a batch with unexpected fields."}],"edges":[{"id":"inspect","from":"read","to":"check","verb":"passes fields to","guard":"","why":"The comparison needs the field names from the header."},{"id":"pass","from":"check","to":"write","verb":"calls","guard":"schema valid","why":"A match authorizes the load worker to persist this synthetic batch."},{"id":"defer","from":"check","to":"hold","verb":"routes to","guard":"schema mismatch","why":"A mismatch must be reviewed before any records are written."}],"scenarios":[{"id":"accepted","title":"Accepted batch","why":"The header matches. Intake calls the load worker.","route":["inspect","pass"]},{"id":"review","title":"Needs review","why":"The header differs. Intake routes the batch to review instead of writing it.","route":["inspect","defer"]}],"projection":{"connections":[{"scope":"etl","source":"intake","target":"hold","kind":"sibling","originals":["defer"]},{"scope":"validate","source":"read","target":"check","kind":"sibling","originals":["inspect"]},{"scope":"etl","source":"intake","target":"load","kind":"sibling","originals":["pass"]}],"scenarios":[{"id":"accepted","route":["inspect","pass"]},{"id":"review","route":["inspect","defer"]}],"cycleWitnesses":[]}},{"id":"handoff","title":"Worker handoff","caption":"Trace a request from triage to a second worker or back for clarification.","intro":"Both paths begin with the same request. A clear scope leads to a handoff; an unclear scope leads to a question.","boundary":"A phase contains two peer workers. The handoff is an arrow, not a third level of nesting.","nodes":[{"id":"assign","kind":"phase","title":"Assignment","parent":null,"what":"Decide whether a request is ready to assign.","why":"Keep the handoff small and explicit."},{"id":"triage","kind":"worker","title":"Triage worker","parent":"assign","what":"Read the request and check its scope.","why":"One worker owns the readiness decision."},{"id":"brief","kind":"step","title":"Read brief","parent":"triage","what":"Extract the requested outcome.","why":"The next worker needs a concrete goal."},{"id":"scope","kind":"decision","title":"Check scope","parent":"triage","what":"Decide whether the request has a clear outcome and boundaries.","why":"Do not send an ambiguous assignment downstream."},{"id":"build","kind":"worker","title":"Build worker","parent":"assign","what":"Receive scoped assignments.","why":"Separate triage from implementation."},{"id":"start","kind":"step","title":"Start task","parent":"build","what":"Begin the assigned implementation.","why":"The brief is ready to act on."},{"id":"clarify","kind":"outcome","title":"Clarify brief","parent":"assign","what":"Return a focused question to the requester.","why":"Resolve uncertainty before assigning the work."}],"edges":[{"id":"inspect","from":"brief","to":"scope","verb":"supplies","guard":"","why":"Read the request before deciding whether it is actionable."},{"id":"pass","from":"scope","to":"start","verb":"assigns","guard":"scope clear","why":"The triage worker can hand a bounded task to the build worker."},{"id":"defer","from":"scope","to":"clarify","verb":"requests","guard":"scope unclear","why":"Ask for the missing boundary instead of assigning a task that may be wrong."}],"scenarios":[{"id":"accepted","title":"Ready to assign","why":"The scope is clear. Triage hands the task to the build worker.","route":["inspect","pass"]},{"id":"review","title":"Needs clarification","why":"A boundary is missing. Triage asks a question instead of assigning the task.","route":["inspect","defer"]}],"projection":{"connections":[{"scope":"assign","source":"triage","target":"clarify","kind":"sibling","originals":["defer"]},{"scope":"triage","source":"brief","target":"scope","kind":"sibling","originals":["inspect"]},{"scope":"assign","source":"triage","target":"build","kind":"sibling","originals":["pass"]}],"scenarios":[{"id":"accepted","route":["inspect","pass"]},{"id":"review","route":["inspect","defer"]}],"cycleWitnesses":[]}}]</script><script>// A viewport pans the paper, never the layout. Wrap the SVG in .pg-sheet, inside a scrollable viewport.
+</main><script type="application/json" id="plans">[{"id":"batch","title":"Batch admission","caption":"Follow one batch from a schema check to a write or a review queue.","intro":"Both paths check the same header. The result determines whether another worker is called.","boundary":"A phase contains a worker; a worker contains a function. An arrow between boxes connects their steps, not every item inside.","nodes":[{"id":"etl","kind":"phase","title":"ETL load","parent":null,"what":"Admit a batch to storage or stop it for review.","why":"Keep mismatched records out of storage."},{"id":"intake","kind":"worker","title":"Intake worker","parent":"etl","what":"Inspect the incoming batch and choose a destination.","why":"One worker owns admission; it does not own persistence."},{"id":"validate","kind":"function","title":"Validate batch","parent":"intake","what":"Read the header and compare its fields with the expected schema.","why":"Make the same admission decision for the same input."},{"id":"read","kind":"step","title":"Read header","parent":"validate","what":"Read field names from the batch header.","why":"Use the declared schema before processing any rows."},{"id":"check","kind":"decision","title":"Check schema","parent":"validate","what":"Compare the observed fields with the expected fields.","why":"This decision separates the write and review scenarios."},{"id":"load","kind":"worker","title":"Load worker","parent":"etl","what":"Accept valid batches and write their records.","why":"Keep the write operation separate from admission."},{"id":"write","kind":"step","title":"Write records","parent":"load","what":"Persist the accepted batch.","why":"Only records from a matching schema should be written."},{"id":"hold","kind":"outcome","title":"Review queue","parent":"etl","what":"Hold the batch with its schema mismatch for review.","why":"Do not silently load a batch with unexpected fields."}],"edges":[{"id":"inspect","from":"read","to":"check","verb":"passes fields to","guard":"","why":"The comparison needs the field names from the header."},{"id":"pass","from":"check","to":"write","verb":"calls","guard":"schema valid","why":"A match authorizes the load worker to persist this synthetic batch."},{"id":"defer","from":"check","to":"hold","verb":"routes to","guard":"schema mismatch","why":"A mismatch must be reviewed before any records are written."}],"scenarios":[{"id":"accepted","title":"Accepted batch","why":"The header matches. Intake calls the load worker.","route":["inspect","pass"]},{"id":"review","title":"Needs review","why":"The header differs. Intake routes the batch to review instead of writing it.","route":["inspect","defer"]}],"projection":{"connections":[{"scope":"etl","source":"intake","target":"hold","kind":"sibling","originals":["defer"]},{"scope":"validate","source":"read","target":"check","kind":"sibling","originals":["inspect"]},{"scope":"etl","source":"intake","target":"load","kind":"sibling","originals":["pass"]}],"scenarios":[{"id":"accepted","route":["inspect","pass"]},{"id":"review","route":["inspect","defer"]}],"cycleWitnesses":[]}},{"id":"handoff","title":"Worker handoff","caption":"Trace a request from triage to a second worker or back for clarification.","intro":"Both paths begin with the same request. A clear scope leads to a handoff; an unclear scope leads to a question.","boundary":"Two connections share the workers’ borders: the assignment and its brief. Fold both workers to see a count; select it to list the original pairs.","nodes":[{"id":"assign","kind":"phase","title":"Assignment","parent":null,"what":"Decide whether a request is ready to assign.","why":"Keep the handoff small and explicit."},{"id":"triage","kind":"worker","title":"Triage worker","parent":"assign","what":"Read the request and check its scope.","why":"One worker owns the readiness decision."},{"id":"brief","kind":"step","title":"Read brief","parent":"triage","what":"Extract the requested outcome.","why":"The next worker needs a concrete goal."},{"id":"scope","kind":"decision","title":"Check scope","parent":"triage","what":"Decide whether the request has a clear outcome and boundaries.","why":"Do not send an ambiguous assignment downstream."},{"id":"build","kind":"worker","title":"Build worker","parent":"assign","what":"Receive scoped assignments.","why":"Separate triage from implementation."},{"id":"start","kind":"step","title":"Start task","parent":"build","what":"Begin the assigned implementation.","why":"The brief is ready to act on."},{"id":"clarify","kind":"outcome","title":"Clarify brief","parent":"assign","what":"Return a focused question to the requester.","why":"Resolve uncertainty before assigning the work."}],"edges":[{"id":"inspect","from":"brief","to":"scope","verb":"supplies","guard":"","why":"Read the request before deciding whether it is actionable."},{"id":"pass","from":"scope","to":"start","verb":"assigns","guard":"scope clear","why":"The triage worker can hand a bounded task to the build worker."},{"id":"defer","from":"scope","to":"clarify","verb":"requests","guard":"scope unclear","why":"Ask for the missing boundary instead of assigning a task that may be wrong."},{"id":"brief-input","from":"brief","to":"start","verb":"supplies","guard":"once assigned","why":"The build worker uses the original brief after the assignment is approved."}],"scenarios":[{"id":"accepted","title":"Ready to assign","why":"The scope is clear. Triage hands the task to the build worker.","route":["inspect","pass"]},{"id":"review","title":"Needs clarification","why":"A boundary is missing. Triage asks a question instead of assigning the task.","route":["inspect","defer"]}],"projection":{"connections":[{"scope":"assign","source":"triage","target":"build","kind":"sibling","originals":["brief-input","pass"]},{"scope":"assign","source":"triage","target":"clarify","kind":"sibling","originals":["defer"]},{"scope":"triage","source":"brief","target":"scope","kind":"sibling","originals":["inspect"]}],"scenarios":[{"id":"accepted","route":["inspect","pass"]},{"id":"review","route":["inspect","defer"]}],"cycleWitnesses":[]}}]</script><script>// A viewport pans the paper, never the layout. Wrap the SVG in .pg-sheet, inside a scrollable viewport.
 window.createGraphCamera = function(port,svg,output){
   'use strict';
   const sheet=svg.parentElement;let z=1,w=port.clientWidth,h=port.clientHeight,padX=0,padY=0,fitted=false,drag=null,moved=false;
@@ -168,12 +168,14 @@ window.createGraphNavigator = function(port, drawing, mini, camera) {
   const plans=JSON.parse(byId('plans').textContent),query=new URLSearchParams(location.search);
   const model=plans.find(m=>m.id===query.get('plan'))||plans[0],other=plans.find(m=>m!==model);
   const {nodes:items,edges}=model,root=items.find(n=>!n.parent).id;
-  const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),ports=new Map(model.projection.connections.flatMap(c=>c.originals.map(id=>[id,c])));
+  const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),connections=model.projection.connections;
+  const bundleId=c=>'bundle:'+c.originals[0],bundles=new Map(connections.filter(c=>c.originals.length>1).map(c=>[bundleId(c),c.originals]));
   document.title=model.title+' · Plan atlas';document.querySelector('h1').textContent=model.title;document.querySelector('.pg-heading p').textContent=model.caption;
   byId('other-plan').textContent='Compare: '+other.title+' →';byId('other-plan').href='?plan='+encodeURIComponent(other.id);
   const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'),camera);
   for(const [id,s] of Object.entries(scenarios))document.querySelector(`[data-scenario="${id}"]`).textContent=s.title;
   const node = Object.fromEntries(items.map(n => [n.id,n])), edge = Object.fromEntries(edges.map(e => [e.id,e]));
+  const pair=e=>`${node[e.from].title} → ${node[e.to].title}`;
   const children = id => items.filter(n => n.parent===id);
   const lineage = id => id ? [...lineage(node[id].parent),id] : [];
   const inScope = (id,parent) => lineage(id).includes(parent);
@@ -194,7 +196,7 @@ window.createGraphNavigator = function(port, drawing, mini, camera) {
   function frameSelection(reveal=true,unfold=true){const t=trace();if(!t)return;let changed=false;
     if(unfold)for(const id of t.subjects)for(const p of lineage(id).slice(0,-1))if(folded.delete(p))changed=true;
     if(changed)paint();const subjects=[...t.subjects],scopeTitles=subjects.map(id=>node[id].parent&&itemEl(node[id].parent)?.querySelector('.pg-title'));
-    nav.focus([...subjects.map(visibleNode),...Array.from(t.ids,itemEl),...scopeTitles],reveal);
+    nav.focus([...subjects.map(visibleNode),...wires.filter(w=>w.ids.some(id=>t.ids.has(id))).map(w=>itemEl(w.id)),...scopeTitles],reveal);
   }
   const switchTo=id=>{scenario=id;selected=null;paint();frameSelection();};
   const fold=id=>{if(folded.has(id))folded.delete(id);else folded.add(id);paint();};
@@ -205,7 +207,9 @@ window.createGraphNavigator = function(port, drawing, mini, camera) {
     const parts=kids.map(n=>measure(n.id));
     const [a,b,c]=parts; const row=c&&id===root?[a,b]:parts;
     const axis=Math.max(...row.map(q=>q.axis));let x=pad;
-    for(const q of row){q.x=x;q.y=band+axis-q.axis;x+=q.w+(id===root?lane:gap);}
+    // Authored gutter for the handoff pair names and guards, not arbitrary label sizing.
+    const gutter=connections.some(c=>c.scope===id&&c.originals.length>1)?288:id===root?lane:gap;
+    for(const q of row){q.x=x;q.y=band+axis-q.axis;x+=q.w+gutter;}
     if(c&&id===root){c.x=b.x;c.y=Math.max(...row.map(q=>q.y+q.h))+gap;}
     return {...box,kids:parts,axis:band+axis,w:Math.max(...parts.map(q=>q.x+q.w))+pad,h:Math.max(...parts.map(q=>q.y+q.h))+pad};
   };
@@ -213,19 +217,26 @@ window.createGraphNavigator = function(port, drawing, mini, camera) {
   const geometry=()=>{
     boxes=new Map(); const top=measure(root);place(top,pad,pad);width=top.w+2*pad;height=top.h+2*pad;
     wires=[];
-    for(const e of edges){
-      const {scope,source:src,target:dst}=ports.get(e.id),left=boxes.get(src),right=boxes.get(dst);if(!left||!right)continue; // both original endpoints are inside a folded scope
-      const y=right.y+right.axis,alt=e.id==='defer';
-      const x=alt?left.x+left.w-pad:left.x+left.w, startY=alt?left.y+left.h:left.y+left.axis, end=right.x;
-      const pts=alt?[[x,startY],[x,y],[end,y]]:[[x,startY],[end,y]];
-      const r=Math.min(unit('bend'),Math.abs(y-startY)/2,(end-x)/2);
-      const d=alt?`M${x} ${startY} V${y-r} Q${x} ${y} ${x+r} ${y} H${end}`:`M${x} ${startY} H${end}`;
-      wires.push({e,pts,d,x,y,startY,end,alt,scope,src,dst,lx:(x+end)/2});
+    for(const c of connections){
+      const {source:src,target:dst,originals}=c,left=boxes.get(src),right=boxes.get(dst);if(!left||!right)continue;
+      const bundled=originals.length>1,count=bundled&&folded.has(src)&&folded.has(dst);
+      const rows=count?[bundleId(c)]:originals;
+      rows.forEach((id,i)=>{
+        const e=edge[originals[count?0:i]],offset=28*(i-(rows.length-1)/2);
+        const y=right.y+right.axis+offset,alt=e.id==='defer';
+        const x=alt?left.x+left.w-pad:left.x+left.w, startY=alt?left.y+left.h:left.y+left.axis+offset, end=right.x;
+        const r=Math.min(unit('bend'),Math.abs(y-startY)/2,(end-x)/2);
+        const d=alt?`M${x} ${startY} V${y-r} Q${x} ${y} ${x+r} ${y} H${end}`:`M${x} ${startY} H${end}`;
+        wires.push({id,ids:count?originals:[id],d,x,y,startY,alt,lx:(x+end)/2,bundled,
+          label:count?`${originals.length} connections`:bundled?pair(e)+(e.guard?' · '+e.guard:''):e.guard,
+          description:count?`${originals.length} connections: ${node[src].title} to ${node[dst].title}`:bundled?pair(e)+(e.guard?', '+e.guard:''):`${node[e.from].title} ${e.verb} ${node[e.to].title}${e.guard?', '+e.guard:''}`});
+      });
     }
   };
   const trace=()=>{
     let ids=[],bright=[];
-    if(edge[selected])ids=[selected];
+    if(bundles.has(selected))ids=bundles.get(selected);
+    else if(edge[selected])ids=[selected];
     else if(node[selected]){
       bright=memberList(selected);ids=edges.filter(e=>bright.includes(e.from)||bright.includes(e.to)).map(e=>e.id);
     }else if(scenarios[scenario])ids=scenarios[scenario].route;
@@ -246,11 +257,14 @@ window.createGraphNavigator = function(port, drawing, mini, camera) {
     }
   };
   const renderWire=(w,t)=>{
-    const {e,x,startY,y,end,alt,lx}=w, mood=!t?'normal':t.ids.has(e.id)?'active':'quiet';
-    const g=el('g',{...attrs(e.id,`${node[e.from].title} ${e.verb} ${node[e.to].title}${e.guard?', '+e.guard:''}`),class:'pg-edge','data-emphasis':mood},svg);
+    const {id,ids,x,startY,y,alt,lx,bundled,label,description}=w, mood=!t?'normal':ids.some(id=>t.ids.has(id))?'active':'quiet';
+    const g=el('g',{...attrs(id,description),class:'pg-edge','data-emphasis':mood},svg);
     el('path',{d:w.d,class:'pg-wire-hit'},g);el('path',{d:w.d,class:'pg-route'+(alt?' pg-alt':''),'marker-end':`url(#arr-${mood==='active'?'active':'base'})`},g);
     el('circle',{cx:x,cy:startY,r:3,class:'pg-port'},g);
-    if(e.guard)el('text',{x:lx,y:y-10,'text-anchor':'middle',class:'pg-guard'},g,e.guard);
+    if(label){
+      const text=el('text',{x:lx,y:y-(bundled?8:10),'text-anchor':'middle',class:'pg-guard'},g,label);
+      if(bundled){const b=text.getBBox();el('rect',{x:b.x-4,y:b.y-2,width:b.width+8,height:b.height+4,fill:'transparent',class:'pg-label-hit'},g);}
+    }
   };
   const renderDetail=()=>{
     detail.replaceChildren();
@@ -260,11 +274,13 @@ window.createGraphNavigator = function(port, drawing, mini, camera) {
     if(node[selected]){
       const n=node[selected];article('h2',n.title);article('span',lineage(n.id).map(i=>node[i].kind).join(' / '),'pg-tag');article('p',n.what);article('h3','Why');article('p',n.why);
       const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>{fold(n.id);frameSelection(true,false);});}
-      const involved=edges.filter(e=>inScope(e.from,n.id)||inScope(e.to,n.id));if(involved.length){article('h3','Original connections');involved.forEach(e=>link(e.id,`${node[e.from].title} → ${node[e.to].title}`));}
+      const involved=edges.filter(e=>inScope(e.from,n.id)||inScope(e.to,n.id));if(involved.length){article('h3','Original connections');involved.forEach(e=>link(e.id,pair(e)));}
+    }else if(bundles.has(selected)){
+      article('h2','Original connections');for(const id of bundles.get(selected))link(id,pair(edge[id])+(edge[id].guard?' · '+edge[id].guard:''));
     }else if(edge[selected]){
-      const e=edge[selected];article('h2',e.guard||`${node[e.from].title} → ${node[e.to].title}`);article('span',e.verb,'pg-tag');article('p',e.why);article('h3','Original endpoints');link(e.from,'From · '+node[e.from].title);link(e.to,'To · '+node[e.to].title);
+      const e=edge[selected];article('h2',e.guard||pair(e));article('span',e.verb,'pg-tag');article('p',e.why);article('h3','Original endpoints');link(e.from,'From · '+node[e.from].title);link(e.to,'To · '+node[e.to].title);
     }else if(scenarios[scenario]){
-      const s=scenarios[scenario];article('h2',s.title);article('p',s.why);article('h3','Ordered route');s.route.forEach((id,i)=>link(id,`${i+1}. ${node[edge[id].from].title} → ${node[edge[id].to].title}`));
+      const s=scenarios[scenario];article('h2',s.title);article('p',s.why);article('h3','Ordered route');s.route.forEach((id,i)=>link(id,`${i+1}. ${pair(edge[id])}`));
     }else{
       article('h2','Two possible paths');article('p',model.intro);article('h3','Trace a scenario');action('01  /  '+scenarios.accepted.title,()=>switchTo('accepted'));action('02  /  '+scenarios.review.title,()=>switchTo('review'));
       article('h3','Read the boundaries');article('p',model.boundary);

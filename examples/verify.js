@@ -19,16 +19,25 @@ export function verifyPlate(){
       const title=el(id).querySelector('.pg-title').getBBox(), toggle=sw(id)?.querySelector('rect').getBBox();assert(title.x>=r.x&&title.x+title.width<=r.x+r.width-8&&(!toggle||!collide(title,toggle)),'Clipped title '+id);
       for(const other of visible.filter(v=>v!==id&&parent[v]===p))assert(!collide(box(other),r),'Sibling overlap '+id+' / '+other);
     }
+    const checked=new Set(),labelBoxes=new Map([...document.querySelectorAll('.pg-guard')].map(text=>{
+      const b=text.getBBox();return [text,{x:b.x-2.5,y:b.y-2.5,width:b.width+5,height:b.height+5}];
+    })),labels=[...labelBoxes.values()];
     for(const [id,[from,to]] of Object.entries(ends)){
       const a=lineage(from),b=lineage(to);let i=0;while(i<a.length&&a[i]===b[i])i++;
-      const u=a[i],v=b[i],e=el(id);assert(!!e===(!!el(u)&&!!el(v)),'Wrong visibility '+id);if(!e)continue;
+      const u=a[i],v=b[i],connection=m.projection.connections.find(c=>c.originals.includes(id));
+      const grouped=connection.originals.length>1&&[u,v].every(k=>sw(k)?.getAttribute('aria-expanded')==='false');
+      const e=el(grouped?'bundle:'+connection.originals[0]:id);
+      assert(!!e===(!!el(u)&&!!el(v))&&(!grouped||!el(id)),'Wrong visibility '+id);if(!e||checked.has(e))continue;
+      checked.add(e);
       const path=e.querySelector('.pg-route'),len=path.getTotalLength();assert(touches(path.getPointAtLength(0),box(u))&&touches(path.getPointAtLength(len),box(v)),'Wrong border ports '+id);
-      const label=e.querySelector('.pg-guard')?.getBBox(),common=a.slice(0,i),scope=box(common.at(-1));
-      for(const k of visible){const r=box(k);const obstacle=common.includes(k)?{x:r.x,y:r.y,width:r.width,height:header}:r;
-        if(label)assert(!collide(obstacle,label),'Guard overlaps '+k);
-        for(let at=1;at<len;at+=1){const pt=path.getPointAtLength(at);assert(inside(pt.x,pt.y,scope)&&!inside(pt.x,pt.y,obstacle),'Route through '+k+' on '+id);}
-      }routed++;
+      const common=a.slice(0,i),scope=box(common.at(-1)),obstacles=visible.map(k=>{const r=box(k);return common.includes(k)?{x:r.x,y:r.y,width:r.width,height:header}:r;});
+      const labelEl=e.querySelector('.pg-guard'),label=labelBoxes.get(labelEl);
+      if(connection.originals.length>1){const title=k=>m.nodes.find(n=>n.id===k).title;assert(labelEl?.textContent.startsWith(grouped?`${connection.originals.length} connections`:`${title(from)} → ${title(to)}`),'Wrong bundle label '+id);}
+      if(label){assert(!obstacles.some(o=>collide(o,label))&&labels.every(b=>b===label||!collide(b,label)),'Overlapping label '+id);assert(inside(label.x,label.y,scope)&&inside(label.x+label.width,label.y+label.height,scope),'Label outside scope '+id);}
+      for(let at=1;at<len;at+=1){const pt=path.getPointAtLength(at);assert(inside(pt.x,pt.y,scope)&&![...obstacles,...labels].some(r=>inside(pt.x,pt.y,r)),'Route through obstacle on '+id);}
+      routed++;
     }
+    assert(checked.size===document.querySelectorAll('.pg-edge').length,'Unexpected drawn connection');
   };
   for(let mask=0;mask<2**groups.length;mask++){
     groups.forEach(g=>foldTo(g,true));[...groups].reverse().forEach((g,i)=>{if(mask&(1<<i))foldTo(g,false);});geometry();

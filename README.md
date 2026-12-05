@@ -1,6 +1,6 @@
 # Create Graph
 
-A portable skill for drawing **interactive diagrams with nested scopes and selectable paths**. Boxes mean *part of*; labeled arrows explain *what happens next*, *what depends on what*, or *who calls whom*. Those meanings are not interchangeable. The inspector preserves the exact endpoints even when the visible arrow connects two containing boxes.
+A portable skill for drawing **interactive diagrams with nested scopes and selectable paths**. Boxes mean *part of*; labeled arrows explain *what happens next*, *what depends on what*, or *who calls whom*. Those meanings are not interchangeable. When multiple connections run between the same containing boxes, their original endpoint names are shown and selectable on the drawing.
 
 ## Try it
 
@@ -34,7 +34,9 @@ Select **Accepted batch**, then **Needs review**. Both paths start at **Read hea
 
 Select **Compare: Worker handoff** below the diagram. Choose **Ready to assign** to follow **Check scope → Start task**. Switch to **Needs clarification**: the request ends at **Clarify brief**, and the build worker never starts. The enclosing **Assignment** box shows what the workers belong to; the arrow shows who hands work to whom.
 
-[![Worker handoff with the clarification branch selected and the build path dimmed](examples/screenshots/desktop/handoff-branch.png)](examples/screenshots/desktop/handoff-branch.png)
+In **All paths**, select either **Read brief → Start task** or **Check scope → Start task** on the drawing for that pair’s details. Fold both workers and select **2 connections** to list both pairs. Selecting a pair in that list reopens the workers and frames the connection.
+
+[![Worker handoff overview with the two original pairs named between the workers](examples/screenshots/desktop/handoff-overview.png)](examples/screenshots/desktop/handoff-overview.png)
 
 [Handoff model (JSON)](examples/models/handoff.json) · [Phone screenshot](examples/screenshots/narrow/handoff-branch.png)
 
@@ -56,7 +58,7 @@ npx playwright install chromium   # add --with-deps if the Linux host needs brow
 npm run screenshots              # checks geometry, real mouse/keyboard, and compares eight PNGs
 ```
 
-Both examples are checked at 1440×900 and 390×844. Tests cover every combination of folded scopes, box/label clearance, port attachment, sampled curves, alternate-path selection, original endpoints, zoom anchoring, Shift + wheel, dragging vs selecting, full-window mode, the pinned minimap and pan-to-focus. Screenshots cover overview and selected branch at each size. Branch screenshots capture the actual result of selecting a route, with no manual Fit afterward. Expected images are under [`examples/screenshots`](examples/screenshots). Tests use a separate offline browser context; no accounts, credentials, or hosting are needed to view or test the examples.
+Both examples are checked at 1440×900 and 390×844. Tests cover every combination of folded scopes, box/label clearance, port attachment, sampled curves, alternate-path selection, named bundle pairs and the folded count chooser, zoom anchoring, Shift + wheel, dragging vs selecting, full-window mode, the pinned minimap and pan-to-focus. Screenshots cover overview and selected branch at each size. Branch screenshots capture the actual result of selecting a route, with no manual Fit afterward. Expected images are under [`examples/screenshots`](examples/screenshots). Tests use a separate offline browser context; no accounts, credentials, or hosting are needed to view or test the examples.
 
 **Comparing pixels:** the baselines were captured on Linux (Ubuntu 20.04), with DejaVu Sans/Mono system fonts, Playwright 1.58.2's Chromium headless shell, device scale 1, light mode and reduced motion. Compare on the same browser/OS/font stack; other platforms can rasterize the same geometry differently. The comparison allows no changed pixels. To deliberately update the design, run `npm run screenshots -- --update-snapshots=all`, inspect the new images, then run `npm run screenshots` **without** the update flag. A baseline update alone is not a passing visual comparison.
 

@@ -1,7 +1,7 @@
 {
   "id": "handoff", "title": "Worker handoff", "caption": "Trace a request from triage to a second worker or back for clarification.",
   "intro": "Both paths begin with the same request. A clear scope leads to a handoff; an unclear scope leads to a question.",
-  "boundary": "A phase contains two peer workers. The handoff is an arrow, not a third level of nesting.",
+  "boundary": "Two connections share the workers’ borders: the assignment and its brief. Fold both workers to see a count; select it to list the original pairs.",
   "nodes": [
     {"id":"assign","kind":"phase","title":"Assignment","parent":null,"what":"Decide whether a request is ready to assign.","why":"Keep the handoff small and explicit."},
     {"id":"triage","kind":"worker","title":"Triage worker","parent":"assign","what":"Read the request and check its scope.","why":"One worker owns the readiness decision."},
@@ -14,7 +14,8 @@
   "edges": [
     {"id":"inspect","from":"brief","to":"scope","verb":"supplies","guard":"","why":"Read the request before deciding whether it is actionable."},
     {"id":"pass","from":"scope","to":"start","verb":"assigns","guard":"scope clear","why":"The triage worker can hand a bounded task to the build worker."},
-    {"id":"defer","from":"scope","to":"clarify","verb":"requests","guard":"scope unclear","why":"Ask for the missing boundary instead of assigning a task that may be wrong."}
+    {"id":"defer","from":"scope","to":"clarify","verb":"requests","guard":"scope unclear","why":"Ask for the missing boundary instead of assigning a task that may be wrong."},
+    {"id":"brief-input","from":"brief","to":"start","verb":"supplies","guard":"once assigned","why":"The build worker uses the original brief after the assignment is approved."}
   ],
   "scenarios": [
     {"id":"accepted","title":"Ready to assign","why":"The scope is clear. Triage hands the task to the build worker.","route":["inspect","pass"]},

@@ -10,8 +10,12 @@ test('lifts only the endpoints and keeps the original route, independent of inve
  assert.deepEqual(lane,{scope:'etl',source:'intake',target:'load',kind:'sibling',originals:['pass']});
  assert.deepEqual(p.scenarios,[{id:'accepted',route:['inspect','pass']},{id:'review',route:['inspect','defer']}]);
  assert.deepEqual(project({...batch,nodes:[...batch.nodes].reverse(),edges:[...batch.edges].reverse(),scenarios:[...batch.scenarios].reverse()}),p);
- const dup={...batch.edges.find(e=>e.id==='pass'),id:'another'};
- assert.deepEqual(project({...batch,edges:[dup,...batch.edges]}).connections.find(c=>c.source==='intake'&&c.target==='load').originals,['another','pass']);
+});
+test('handoff groups two distinct original pairs without adding the brief input to either scenario',async()=>{
+ const handoff=JSON.parse(await read('examples/models/handoff.json')),p=project(handoff);
+ assert.deepEqual(p.connections.find(c=>c.source==='triage'&&c.target==='build'),{scope:'assign',source:'triage',target:'build',kind:'sibling',originals:['brief-input','pass']});
+ assert.deepEqual(handoff.edges.filter(e=>['brief-input','pass'].includes(e.id)).map(e=>[e.from,e.to]),[['scope','start'],['brief','start']]);
+ assert.deepEqual(p.scenarios,[{id:'accepted',route:['inspect','pass']},{id:'review',route:['inspect','defer']}]);
 });
 test('rejects bad identities, containment, endpoints and disconnected sequential scenarios',()=>{
  const change=f=>{const m=structuredClone(batch);f(m);return ()=>project(m);};

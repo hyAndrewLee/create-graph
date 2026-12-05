@@ -21,6 +21,35 @@ test('external controls frame the whole route, then only the relevant edge or on
 test('external route focus reveals folded participants and leaves unrelated scopes folded',async({page})=>{
  await page.goto(file);await page.locator('[data-fold=load]').dispatchEvent('click');await page.locator('[data-fold=validate]').dispatchEvent('click');await page.locator('[data-scenario=review]').click();expect(await overflow(page,review)).toBeLessThan(1);await expect(page.locator('[data-fold=validate]')).toHaveAttribute('aria-expanded','true');await expect(page.locator('[data-fold=load]')).toHaveAttribute('aria-expanded','false');
 });
+test.describe('handoff bundle',()=>{
+ test.use({hasTouch:true});
+ test('named connections can be tapped or keyed; the folded count opens a chooser',async({page})=>{
+  await page.goto(file+'?plan=handoff');
+  const detail=page.locator('#detail'),summary=detail.locator('h2');
+  const brief=page.locator('[data-item=brief-input]'),pass=page.locator('[data-item=pass]'),count=page.getByRole('button',{name:'2 connections: Triage worker to Build worker'});
+  const triage=page.getByRole('button',{name:'Collapse Triage worker'}),build=page.getByRole('button',{name:'Collapse Build worker'});
+  await expect(brief.locator('.pg-guard')).toHaveText('Read brief → Start task · once assigned');
+  await expect(pass.locator('.pg-guard')).toHaveText('Check scope → Start task · scope clear');
+  await expect(count).toHaveCount(0);
+  await brief.locator('.pg-label-hit').tap();await expect(summary).toHaveText('once assigned');
+  await expect(brief).toHaveAttribute('aria-pressed','true');await expect(pass).toHaveAttribute('data-emphasis','quiet');
+  await pass.focus();await page.keyboard.press('Space');await expect(summary).toHaveText('scope clear');
+  await expect(pass).toBeFocused();await expect(brief).toHaveAttribute('data-emphasis','quiet');
+  await triage.tap();await expect(count).toHaveCount(0);
+  await expect(pass.locator('.pg-guard')).toHaveText('Check scope → Start task · scope clear');
+  await build.tap();await expect(count.locator('.pg-guard')).toHaveText('2 connections');
+  await expect(pass).toHaveCount(0);await expect(brief).toHaveCount(0);
+  await expect(summary).toHaveText('scope clear');await expect(count).toHaveAttribute('data-emphasis','active');
+  await count.focus();await page.keyboard.press('Enter');await expect(count).toHaveAttribute('aria-pressed','true');
+  await expect(summary).toHaveText('Original connections');
+  await expect(detail.getByRole('button',{name:'Check scope → Start task · scope clear'})).toBeVisible();
+  await detail.getByRole('button',{name:'Read brief → Start task · once assigned'}).tap();
+  await expect(brief).toHaveAttribute('aria-pressed','true');await expect(brief).toBeFocused();await expect(summary).toHaveText('once assigned');
+  await expect(triage).toHaveAttribute('aria-expanded','true');await expect(build).toHaveAttribute('aria-expanded','true');
+  expect(await overflow(page,['brief','start','brief-input','triage/.pg-title','build/.pg-title'])).toBeLessThan(1);
+  await outline(page);
+ });
+});
 test('normal motion glides, a new target wins, and manual input interrupts the glide',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});await page.goto(file);await zoomForRoute(page);const sample=await page.evaluate(async()=>{const v=document.querySelector('#viewport'),next=()=>new Promise(r=>requestAnimationFrame(r)),l=v.scrollLeft;document.querySelector('[data-scenario=review]').click();const initial=v.scrollLeft;await next();await next();return {l,initial,during:v.scrollLeft};});expect(sample.initial).toBe(sample.l);expect(sample.during).toBeGreaterThan(sample.initial);await page.locator('[data-scenario=accepted]').click();await expect.poll(()=>overflow(page,accepted)).toBeLessThan(1);await outline(page);
  const vp=page.locator('#viewport');await vp.evaluate(v=>{v.scrollTo(0,0);document.querySelector('[data-scenario=review]').click();});await expect.poll(()=>vp.evaluate(v=>v.scrollLeft),{intervals:[15]}).toBeGreaterThan(1);await vp.dispatchEvent('pointerdown',{button:0,pointerId:66,isPrimary:true,pointerType:'mouse'});await vp.dispatchEvent('pointerup',{button:0,pointerId:66,isPrimary:true,pointerType:'mouse'});const pose=()=>vp.evaluate(v=>[v.scrollLeft,v.scrollTop,document.querySelector('#drawing').getScreenCTM().a]);const stopped=await pose();await page.waitForTimeout(425);expect(await pose()).toEqual(stopped);await outline(page);

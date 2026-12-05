@@ -93,15 +93,20 @@ collapse/expand, zooming, or resizing:
 5. Preserve original task-to-task dependencies in the data and inspector.
    Lifting is a visual projection, not a change in meaning. An internal task
    may show a textual external-dependency badge, but no arrow through its border.
-6. Multiple dependencies between the same visible representatives may be
-   bundled, with a count and their individual explanations in the inspector.
-   Never turn one task's dependency into a claim that all tasks in its group
-   depend on the other group.
+6. For multiple connections between the same visible representatives, show
+   every original **source → target** name on the drawing while either side
+   is expanded. Give each pair its own click, tap, and keyboard target; keep
+   its guard where applicable. Use a count only when both sides are folded or
+   in an explicit collapsed overview. Selecting the count lists the original
+   pairs as individually selectable links to their details. A shared route
+   never means that all tasks in one group connect to the other group.
 7. Collapse/expand must retain the boundary-only external connections.
 
 Example: Worker A contains A1..A5; Worker B contains B1,B2; U is ungrouped.
 A2 -> A3 stays inside A. A5 -> B1 renders A -> B. B2 -> U renders B -> U.
-Clicking A -> B reveals the original A5 -> B1 dependency and its why.
+If A -> B also represents A4 -> B2, show both named pairs while either worker
+is expanded. With both workers folded, selecting **2 connections** lists both
+pairs. Selecting A5 -> B1 opens its details and frames its original endpoints.
 
 ## Routing and layout
 
@@ -112,8 +117,10 @@ Clicking A -> B reveals the original A5 -> B1 dependency and its why.
   by default; honor prefers-reduced-motion if animation is added.
 - For fan-out/fan-in, use intentional shared trunks and visible junction dots
   only where routes really share an endpoint/branch. Do not draw junction dots
-  at unrelated crossings. Give overlapping routes independently selectable labels
-  or an explicit chooser. Validate the rounded curves, not only guide segments.
+  at unrelated crossings. Give overlapping routes independently selectable labels;
+  a chooser alone is only enough in a collapsed overview. Keep label lanes compact,
+  with room for the names and their hit targets. Validate the rounded curves, not
+  only guide segments.
 - Lay out each group internally, size it to its contents, then lay out its
   containing scope and route edges only within that scope. Repeat for nesting.
 - Treat non-endpoint rectangles, padded labels, and unrelated groups as
@@ -184,7 +191,7 @@ Before calling the graph complete, compare a rendered overview and one selected 
    and forbidden boundary crossings. Keep a runnable check in the deliverable.
 3. Verify that the minimap stays pinned and its outline tracks the actual viewport in normal, full and narrow views. From an off-screen starting point exercise a scenario button and an inspector link; check every relevant card and routed line fits the unobstructed screen, including when zooming out is necessary. Check that a smaller selection preserves a zoom that already fits, unrelated scopes do not drive the frame, and reduced motion and manual interruption still work. Exercise task/group/edge selection and inspector contents; verify original
    dependency identities survive projection and bundling.
-4. On a fresh load at both widths, before clicking anything, check that all groups are expanded and every modeled connection is represented at normal emphasis. Then check manual folding, geometry changes and keyboard access.
+4. On a fresh load at both widths, before clicking anything, check that all groups are expanded and every modeled connection is represented at normal emphasis. Check that lifted bundles show each original pair without opening the inspector, that one folded side still shows names, and that selecting a fully folded count lists the pairs. Then check manual folding, geometry changes and keyboard access.
    Test hover does not alter selection/inspector/styles, clicked-edge isolation,
    task/group incident-edge emphasis, unrelated-card/group fading, exact bundled
    endpoint relevance without brightening unrelated siblings, dimmed-card click
