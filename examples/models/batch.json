@@ -1,0 +1,24 @@
+{
+  "id": "batch", "title": "Batch admission", "caption": "Follow one batch from a schema check to a write or a review queue.",
+  "intro": "Both paths check the same header. The result determines whether another worker is called.",
+  "boundary": "A phase contains a worker; a worker contains a function. An arrow between boxes connects their steps, not every item inside.",
+  "nodes": [
+    {"id":"etl","kind":"phase","title":"ETL load","parent":null,"what":"Admit a batch to storage or stop it for review.","why":"Keep mismatched records out of storage."},
+    {"id":"intake","kind":"worker","title":"Intake worker","parent":"etl","what":"Inspect the incoming batch and choose a destination.","why":"One worker owns admission; it does not own persistence."},
+    {"id":"validate","kind":"function","title":"Validate batch","parent":"intake","what":"Read the header and compare its fields with the expected schema.","why":"Make the same admission decision for the same input."},
+    {"id":"read","kind":"step","title":"Read header","parent":"validate","what":"Read field names from the batch header.","why":"Use the declared schema before processing any rows."},
+    {"id":"check","kind":"decision","title":"Check schema","parent":"validate","what":"Compare the observed fields with the expected fields.","why":"This decision separates the write and review scenarios."},
+    {"id":"load","kind":"worker","title":"Load worker","parent":"etl","what":"Accept valid batches and write their records.","why":"Keep the write operation separate from admission."},
+    {"id":"write","kind":"step","title":"Write records","parent":"load","what":"Persist the accepted batch.","why":"Only records from a matching schema should be written."},
+    {"id":"hold","kind":"outcome","title":"Review queue","parent":"etl","what":"Hold the batch with its schema mismatch for review.","why":"Do not silently load a batch with unexpected fields."}
+  ],
+  "edges": [
+    {"id":"inspect","from":"read","to":"check","verb":"passes fields to","guard":"","why":"The comparison needs the field names from the header."},
+    {"id":"pass","from":"check","to":"write","verb":"calls","guard":"schema valid","why":"A match authorizes the load worker to persist this synthetic batch."},
+    {"id":"defer","from":"check","to":"hold","verb":"routes to","guard":"schema mismatch","why":"A mismatch must be reviewed before any records are written."}
+  ],
+  "scenarios": [
+    {"id":"accepted","title":"Accepted batch","why":"The header matches. Intake calls the load worker.","route":["inspect","pass"]},
+    {"id":"review","title":"Needs review","why":"The header differs. Intake routes the batch to review instead of writing it.","route":["inspect","defer"]}
+  ]
+}

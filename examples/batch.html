@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plan atlas · synthetic examples</title>
+<style>/* Plan atlas · shared visual roles. Copy locally, or map these tokens to the host theme. */
+.pg {
+  --pg-paper:#f5f6f2; --pg-card:#fff; --pg-scope:#f0f4f1; --pg-inner:#f8faf7;
+  --pg-ink:#182d2b; --pg-muted:#455d59; --pg-accent:#006657; --pg-tint:#e0f3eb;
+  --pg-border:#768781; --pg-rule:#cbd4ce; --pg-route:#526e68; --pg-focus:#304dbc;
+  --pg-grid:8px; --pg-card-pad:16px; --pg-scope-pad:24px; --pg-header:56px;
+  --pg-sibling-gap:48px; --pg-label-lane:136px; --pg-radius:10px; --pg-bend:8px;
+  --pg-font:system-ui,-apple-system,'Segoe UI',sans-serif; --pg-mono:ui-monospace,'SFMono-Regular',Consolas,monospace;
+  font:16px/1.5 var(--pg-font); color:var(--pg-ink); color-scheme:light;
+}
+body.pg { margin:0; background:var(--pg-paper) } .pg *, .pg *::before, .pg *::after { box-sizing:border-box }
+.pg button,.pg select { font:inherit; color:inherit } .pg button { cursor:pointer }
+.pg :focus-visible { outline:3px solid var(--pg-focus); outline-offset:3px }
+.pg .pg-shell { max-width:none; margin:auto; padding:10px clamp(6px,1vw,18px) 20px }
+.pg .pg-mast,.pg .pg-foot,.pg .pg-toolbar,.pg .pg-legend { display:flex;align-items:center;gap:12px;flex-wrap:wrap }
+.pg .pg-mast { justify-content:space-between;color:var(--pg-muted);padding-bottom:5px;border-bottom:1px solid var(--pg-rule) }
+.pg .pg-kicker,.pg .pg-mast,.pg .pg-tag { font:600 11px/1.4 var(--pg-mono); letter-spacing:.085em;text-transform:uppercase }
+.pg a {color:var(--pg-accent);font-weight:600;text-underline-offset:3px} .pg .pg-pan-hint {display:none;color:var(--pg-muted);font-size:12px}
+.pg .pg-kicker { color:var(--pg-accent) } .pg .pg-tag { color:var(--pg-muted) }
+.pg .pg-heading { margin:9px 0 10px }
+.pg h1 { font-size:clamp(25px,2.2vw,34px);font-weight:625;letter-spacing:-.055em;line-height:1.08;margin:6px 0 9px }
+.pg h2,.pg h3 { line-height:1.2;letter-spacing:-.025em } .pg p { margin:.4em 0 1em }
+.pg .pg-heading p,.pg .pg-inspector p,.pg .pg-foot { color:var(--pg-muted) }
+.pg .pg-panel { display:grid;grid-template-columns:minmax(0,1fr) minmax(252px,300px);background:var(--pg-card);border:1px solid var(--pg-rule); border-radius:14px;overflow:hidden }
+.pg .pg-chart { min-width:0;display:flex;flex-direction:column }
+.pg .pg-toolbar { padding:6px 10px;border-bottom:1px solid var(--pg-rule);min-height:40px }
+.pg .pg-segment { display:flex;gap:3px;flex-wrap:wrap;border:1px solid var(--pg-rule);border-radius:8px;background:var(--pg-inner);padding:3px }
+.pg .pg-segment button,.pg .pg-action,.pg .pg-step { background:transparent;border:0;font-size:13px;line-height:1.3;border-radius:5px;min-height:32px;padding:6px 11px }
+.pg .pg-segment [aria-pressed=true] { background:var(--pg-accent);color:white;font-weight:650 }
+.pg .pg-action,.pg .pg-step { border:1px solid var(--pg-rule);background:white }
+.pg .pg-viewport { position:relative;overflow:auto;overflow-anchor:none;flex:none;height:max(320px,calc(100dvh - 216px));min-height:0;cursor:grab;user-select:none;background-color:#fafbf8;background-image:radial-gradient(#d8dfd9 .8px,transparent .8px);background-size:16px 16px;overscroll-behavior:contain }
+.pg svg.pg-drawing { display:block; margin:0; overflow:visible; user-select:none }
+.pg .pg-legend { padding:12px 16px;border-top:1px solid var(--pg-rule);color:var(--pg-muted);font-size:12px;justify-content:space-between }
+.pg .pg-zoom { display:inline-flex;align-items:center;gap:4px;margin-left:auto } .pg .pg-zoom output { font:12px var(--pg-mono);min-width:4ch;text-align:center } .pg .pg-zoom .pg-action { min-width:32px }
+.pg .pg-inspector { padding:22px;border-left:1px solid var(--pg-rule);min-width:0;max-height:max(320px,calc(100dvh - 124px));overflow:auto }
+.pg .pg-inspector h2 { margin:12px 0 8px;font-size:24px } .pg .pg-inspector p { font-size:14px;overflow-wrap:anywhere }
+.pg .pg-inspector h3 { margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--pg-muted) }
+.pg .pg-step { display:block;width:100%;text-align:left;margin:5px 0;color:var(--pg-ink);overflow-wrap:anywhere }
+.pg .pg-foot { justify-content:space-between;font-size:12px;margin-top:12px }
+.pg .pg-scope,.pg .pg-node { stroke:var(--pg-border);stroke-width:1.25;fill:var(--pg-card) }
+.pg .pg-scope {fill:var(--pg-scope)} .pg .pg-scope[data-kind=worker] {fill:var(--pg-inner)} .pg .pg-scope[data-kind=function] {fill:var(--pg-card);stroke-dasharray:4 3}
+.pg .pg-kind,.pg .pg-title,.pg .pg-guard,.pg .pg-toggle-text { pointer-events:none;fill:var(--pg-ink);font-family:var(--pg-font) }
+.pg .pg-kind { fill:var(--pg-muted);font:600 10px var(--pg-mono);letter-spacing:.09em;text-transform:uppercase }
+.pg .pg-title { font-size:16px;font-weight:600;letter-spacing:-.02em }
+.pg .pg-guard { fill:var(--pg-muted);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--pg-scope);stroke-width:5px;stroke-linejoin:round }
+.pg .pg-route { fill:none;stroke:var(--pg-route);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round }
+.pg .pg-alt { stroke-dasharray:5 4 } .pg .pg-port { fill:var(--pg-card);stroke:var(--pg-route);stroke-width:1.5 }
+.pg .pg-wire-hit { fill:none;stroke:transparent;stroke-width:20;pointer-events:stroke }
+.pg [data-item],.pg [data-fold] {cursor:pointer} .pg .pg-toggle-face {fill:var(--pg-card);stroke:var(--pg-rule)} .pg .pg-toggle-text {fill:var(--pg-muted);font-size:19px}
+.pg [data-emphasis=active] .pg-route { stroke:var(--pg-accent);stroke-width:2.75 } .pg [data-emphasis=active] .pg-port {stroke:var(--pg-accent)}
+.pg [data-emphasis=active] .pg-node {fill:var(--pg-tint);stroke:var(--pg-accent);stroke-width:2} .pg [aria-pressed=true]>.pg-scope {stroke:var(--pg-accent);stroke-width:2}
+.pg [data-emphasis=quiet] {opacity:.30} .pg .pg-edge[data-emphasis=quiet] {opacity:.14} .pg [data-emphasis=quiet]:focus-visible {opacity:1}
+.pg .pg-edge:focus-visible .pg-route,.pg [data-item]:focus-visible>.pg-node,.pg [data-item]:focus-visible>.pg-scope {stroke:var(--pg-focus);stroke-width:3}
+@media(max-width:860px) { .pg .pg-panel {grid-template-columns:minmax(0,1fr)} .pg .pg-inspector {border-left:0;border-top:1px solid var(--pg-rule);max-height:none} }
+@media(max-width:560px) { .pg .pg-pan-hint {display:block;margin:0;padding:7px 12px;background:var(--pg-inner);border-bottom:1px solid var(--pg-rule)} .pg .pg-shell {padding:5px 5px 18px} .pg .pg-heading {margin:6px 0} .pg .pg-zoom {margin-left:0} .pg .pg-toolbar {gap:5px;padding:10px 12px} .pg .pg-inspector {padding:16px} .pg .pg-viewport {min-height:270px} .pg .pg-step,.pg .pg-action,.pg .pg-segment button {min-height:40px} }
+.pg .pg-sheet {box-sizing:content-box;width:max-content;height:max-content;line-height:0}.pg .pg-viewport:focus-visible{outline-offset:-3px}.pg .pg-panning,.pg .pg-panning *{cursor:grabbing!important}
+.pg .pg-panel.pg-max{position:fixed;inset:0;z-index:20;border-radius:0}.pg .pg-max .pg-chart{min-height:0}.pg .pg-max .pg-viewport{height:0;flex:1;min-height:0}.pg .pg-max .pg-inspector{max-height:100%}body:has(.pg-max){overflow:hidden}
+@media(max-width:860px){.pg .pg-panel.pg-max{grid-template-rows:minmax(0,1fr) auto}.pg .pg-max .pg-inspector{max-height:18vh;padding:6px 12px}}
+@media(prefers-contrast:more), (forced-colors:active) { .pg [data-emphasis=quiet],.pg .pg-edge[data-emphasis=quiet] {opacity:1} .pg [data-emphasis=active] .pg-route {stroke-width:4} }
+</style></head>
+<body class="pg"><main class="pg-shell">
+  <div class="pg-mast"><span>Plan atlas / System design</span><span id="plate-number">Synthetic example</span></div>
+  <header class="pg-heading"><h1>Scenario study</h1><p></p></header>
+  <div class="pg-panel" id="chart-panel"><section class="pg-chart" aria-label="Interactive system diagram">
+    <div class="pg-toolbar"><span class="pg-tag" id="scenario-label">Scenario</span><div class="pg-segment" role="group" aria-labelledby="scenario-label"><button data-scenario="all" aria-pressed="true">All paths</button><button data-scenario="accepted">Primary</button><button data-scenario="review">Alternate</button></div><div class="pg-zoom" role="group" aria-label="Diagram zoom"><button id="out" class="pg-action" aria-label="Zoom out">−</button><output id="zoom" aria-label="Zoom level"></output><button id="in" class="pg-action" aria-label="Zoom in">+</button><button id="fit" class="pg-action">Fit</button><button id="big" class="pg-action" aria-pressed="false">Fill window</button></div></div>
+    <p class="pg-pan-hint">Swipe to pan. <strong>Fit</strong> shows the whole diagram.</p>
+    <div id="viewport" class="pg-viewport" tabindex="0" role="region" aria-label="Diagram: wheel zooms at pointer, Shift and wheel pans sideways, left-drag or use arrow keys to pan."><div class="pg-sheet"><svg id="drawing" class="pg-drawing" role="group" aria-label="Scope boxes show containment; arrows show flow"></svg></div></div>
+    <div class="pg-legend"><span>Box = scope · → next step · dashed = alternate</span><span>Wheel: zoom · Shift + wheel: sideways · left-drag: pan</span></div>
+  </section><aside class="pg-inspector" aria-label="Details"><span class="pg-kicker">Inspector</span><div id="detail" aria-live="polite"></div></aside></div>
+  <footer class="pg-foot"><span>Select an item to highlight its connections; other lines and cards fade. Esc clears the item. All paths resets the flow.</span><a id="other-plan" href="?plan=handoff">Compare examples →</a></footer>
+  <noscript>The interactive diagram requires JavaScript. No network or sign-in is needed.</noscript>
+</main><script type="application/json" id="plans">[{"id":"batch","title":"Batch admission","caption":"Follow one batch from a schema check to a write or a review queue.","intro":"Both paths check the same header. The result determines whether another worker is called.","boundary":"A phase contains a worker; a worker contains a function. An arrow between boxes connects their steps, not every item inside.","nodes":[{"id":"etl","kind":"phase","title":"ETL load","parent":null,"what":"Admit a batch to storage or stop it for review.","why":"Keep mismatched records out of storage."},{"id":"intake","kind":"worker","title":"Intake worker","parent":"etl","what":"Inspect the incoming batch and choose a destination.","why":"One worker owns admission; it does not own persistence."},{"id":"validate","kind":"function","title":"Validate batch","parent":"intake","what":"Read the header and compare its fields with the expected schema.","why":"Make the same admission decision for the same input."},{"id":"read","kind":"step","title":"Read header","parent":"validate","what":"Read field names from the batch header.","why":"Use the declared schema before processing any rows."},{"id":"check","kind":"decision","title":"Check schema","parent":"validate","what":"Compare the observed fields with the expected fields.","why":"This decision separates the write and review scenarios."},{"id":"load","kind":"worker","title":"Load worker","parent":"etl","what":"Accept valid batches and write their records.","why":"Keep the write operation separate from admission."},{"id":"write","kind":"step","title":"Write records","parent":"load","what":"Persist the accepted batch.","why":"Only records from a matching schema should be written."},{"id":"hold","kind":"outcome","title":"Review queue","parent":"etl","what":"Hold the batch with its schema mismatch for review.","why":"Do not silently load a batch with unexpected fields."}],"edges":[{"id":"inspect","from":"read","to":"check","verb":"passes fields to","guard":"","why":"The comparison needs the field names from the header."},{"id":"pass","from":"check","to":"write","verb":"calls","guard":"schema valid","why":"A match authorizes the load worker to persist this synthetic batch."},{"id":"defer","from":"check","to":"hold","verb":"routes to","guard":"schema mismatch","why":"A mismatch must be reviewed before any records are written."}],"scenarios":[{"id":"accepted","title":"Accepted batch","why":"The header matches. Intake calls the load worker.","route":["inspect","pass"]},{"id":"review","title":"Needs review","why":"The header differs. Intake routes the batch to review instead of writing it.","route":["inspect","defer"]}],"projection":{"connections":[{"scope":"etl","source":"intake","target":"hold","kind":"sibling","originals":["defer"]},{"scope":"validate","source":"read","target":"check","kind":"sibling","originals":["inspect"]},{"scope":"etl","source":"intake","target":"load","kind":"sibling","originals":["pass"]}],"scenarios":[{"id":"accepted","route":["inspect","pass"]},{"id":"review","route":["inspect","defer"]}],"cycleWitnesses":[]}},{"id":"handoff","title":"Worker handoff","caption":"Trace a request from triage to a second worker or back for clarification.","intro":"Both paths begin with the same request. A clear scope leads to a handoff; an unclear scope leads to a question.","boundary":"A phase contains two peer workers. The handoff is an arrow, not a third level of nesting.","nodes":[{"id":"assign","kind":"phase","title":"Assignment","parent":null,"what":"Decide whether a request is ready to assign.","why":"Keep the handoff small and explicit."},{"id":"triage","kind":"worker","title":"Triage worker","parent":"assign","what":"Read the request and check its scope.","why":"One worker owns the readiness decision."},{"id":"brief","kind":"step","title":"Read brief","parent":"triage","what":"Extract the requested outcome.","why":"The next worker needs a concrete goal."},{"id":"scope","kind":"decision","title":"Check scope","parent":"triage","what":"Decide whether the request has a clear outcome and boundaries.","why":"Do not send an ambiguous assignment downstream."},{"id":"build","kind":"worker","title":"Build worker","parent":"assign","what":"Receive scoped assignments.","why":"Separate triage from implementation."},{"id":"start","kind":"step","title":"Start task","parent":"build","what":"Begin the assigned implementation.","why":"The brief is ready to act on."},{"id":"clarify","kind":"outcome","title":"Clarify brief","parent":"assign","what":"Return a focused question to the requester.","why":"Resolve uncertainty before assigning the work."}],"edges":[{"id":"inspect","from":"brief","to":"scope","verb":"supplies","guard":"","why":"Read the request before deciding whether it is actionable."},{"id":"pass","from":"scope","to":"start","verb":"assigns","guard":"scope clear","why":"The triage worker can hand a bounded task to the build worker."},{"id":"defer","from":"scope","to":"clarify","verb":"requests","guard":"scope unclear","why":"Ask for the missing boundary instead of assigning a task that may be wrong."}],"scenarios":[{"id":"accepted","title":"Ready to assign","why":"The scope is clear. Triage hands the task to the build worker.","route":["inspect","pass"]},{"id":"review","title":"Needs clarification","why":"A boundary is missing. Triage asks a question instead of assigning the task.","route":["inspect","defer"]}],"projection":{"connections":[{"scope":"assign","source":"triage","target":"clarify","kind":"sibling","originals":["defer"]},{"scope":"triage","source":"brief","target":"scope","kind":"sibling","originals":["inspect"]},{"scope":"assign","source":"triage","target":"build","kind":"sibling","originals":["pass"]}],"scenarios":[{"id":"accepted","route":["inspect","pass"]},{"id":"review","route":["inspect","defer"]}],"cycleWitnesses":[]}}]</script><script>// A viewport pans the paper, never the layout. Wrap the SVG in .pg-sheet, inside a scrollable viewport.
+window.createGraphCamera = function(port,svg,output){
+  'use strict';
+  const sheet=svg.parentElement;let z=1,w=port.clientWidth,h=port.clientHeight,padX=0,padY=0,fitted=false,drag=null,moved=false;
+  function measure(){w=port.clientWidth;h=port.clientHeight;padX=Math.round(w/2);padY=Math.round(h/2);sheet.style.padding=`${padY}px ${padX}px`;}
+  function draw(){const b=svg.viewBox.baseVal;svg.style.width=b.width*z+'px';svg.style.height=b.height*z+'px';output.textContent=Math.round(z*100)+'%';}
+  function world(x=w/2,y=h/2){return [(port.scrollLeft+x-padX)/z,(port.scrollTop+y-padY)/z];}
+  function center(x,y,atX=w/2,atY=h/2){port.scrollTo(padX+x*z-atX,padY+y*z-atY);}
+  function zoom(next,x=w/2,y=h/2){const p=world(x,y);fitted=false;z=Math.min(5,Math.max(.025,next));draw();center(...p,x,y);}
+  function fit(){const b=svg.viewBox.baseVal;if(!w||!h||!b.width||!b.height)return;zoom(Math.min((w-12)/b.width,(h-12)/b.height));fitted=true;center(b.width/2,b.height/2);}
+  measure();new ResizeObserver(()=>{if(!port.clientWidth||!port.clientHeight||(w===port.clientWidth&&h===port.clientHeight))return;const p=world();measure();if(fitted)fit();else center(...p);}).observe(port);
+  port.addEventListener('wheel',e=>{if(!e.deltaX&&!e.deltaY)return;e.preventDefault();const sideways=e.shiftKey||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)),unit=e.deltaMode===1?16:e.deltaMode===2?(sideways?w:h):1;
+    if(sideways){fitted=false;port.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*unit;return;}
+    const r=port.getBoundingClientRect();zoom(z*Math.exp(-Math.max(-300,Math.min(300,e.deltaY*unit))*.002),e.clientX-r.left-port.clientLeft,e.clientY-r.top-port.clientTop);
+  },{passive:false});
+  port.addEventListener('pointerdown',e=>{if(drag||e.button!==0||!e.isPrimary||e.pointerType==='touch')return;const r=port.getBoundingClientRect();if(e.clientX>=r.left+port.clientLeft+w||e.clientY>=r.top+port.clientTop+h)return;
+    moved=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:port.scrollLeft,t:port.scrollTop};if(e.isTrusted)e.target.setPointerCapture(e.pointerId);});
+  port.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;fitted=false;port.classList.add('pg-panning');port.scrollTo(drag.l-dx,drag.t-dy);});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])port.addEventListener(type,e=>{if(drag?.id===e.pointerId){drag=null;port.classList.remove('pg-panning');}});
+  port.addEventListener('click',e=>{if(moved&&e.detail){moved=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+  return {draw,fit,center,zoom,get scale(){return z;}};
+};
+</script><script>// Reference plate, not a general-purpose router. Two authored tracks; layout is remeasured on disclosure.
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const svg = byId('drawing'), viewport = byId('viewport'), detail = byId('detail');
+  const plans=JSON.parse(byId('plans').textContent),query=new URLSearchParams(location.search);
+  const model=plans.find(m=>m.id===query.get('plan'))||plans[0],other=plans.find(m=>m!==model);
+  const {nodes:items,edges}=model,root=items.find(n=>!n.parent).id;
+  const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),ports=new Map(model.projection.connections.flatMap(c=>c.originals.map(id=>[id,c])));
+  document.title=model.title+' · Plan atlas';document.querySelector('h1').textContent=model.title;document.querySelector('.pg-heading p').textContent=model.caption;
+  byId('other-plan').textContent='Compare: '+other.title+' →';byId('other-plan').href='?plan='+encodeURIComponent(other.id);
+  const camera=window.createGraphCamera(viewport,svg,byId('zoom'));
+  for(const [id,s] of Object.entries(scenarios))document.querySelector(`[data-scenario="${id}"]`).textContent=s.title;
+  const node = Object.fromEntries(items.map(n => [n.id,n])), edge = Object.fromEntries(edges.map(e => [e.id,e]));
+  const children = id => items.filter(n => n.parent===id);
+  const lineage = id => id ? [...lineage(node[id].parent),id] : [];
+  const inScope = (id,parent) => lineage(id).includes(parent);
+  const folded = new Set();
+  let scenario=model.scenarios.some(s=>s.id===query.get('scenario'))?query.get('scenario'):'all', selected=null, boxes, wires, width, height;
+  const style=getComputedStyle(document.body), unit=name=>parseFloat(style.getPropertyValue('--pg-'+name));
+  const pad=unit('scope-pad'), band=unit('header'), gap=unit('sibling-gap'), lane=unit('label-lane'), grid=unit('grid');
+  const ns='http://www.w3.org/2000/svg';
+  const el=(tag,attrs,parent,text) => {
+    const n=document.createElementNS(ns,tag); for(const [k,v] of Object.entries(attrs)) n.setAttribute(k,v);
+    if(text!=null) n.textContent=text; parent.append(n); return n;
+  };
+  const article=(tag,text,cls='')=>{ const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;detail.append(n);return n; };
+  const action=(text,fn,cls='pg-step')=>{const b=article('button',text,cls);b.onclick=fn;return b;};
+  const pick=id=>{selected=selected===id?null:id;paint();};
+  const switchTo=id=>{scenario=id;selected=null;paint();};
+  const fold=id=>{if(folded.has(id))folded.delete(id);else folded.add(id);paint();};
+  const memberList=id=>items.filter(n=>inScope(n.id,id)).map(n=>n.id);
+  const measure=id=>{
+    const kids=children(id), box={id,w:160,h:grid*8,axis:grid*4,kids:[],x:0,y:0};
+    if(!kids.length||folded.has(id)){ if(kids.length)box.w=192;return box; }
+    const parts=kids.map(n=>measure(n.id));
+    const [a,b,c]=parts; const row=c&&id===root?[a,b]:parts;
+    const axis=Math.max(...row.map(q=>q.axis));let x=pad;
+    for(const q of row){q.x=x;q.y=band+axis-q.axis;x+=q.w+(id===root?lane:gap);}
+    if(c&&id===root){c.x=b.x;c.y=Math.max(...row.map(q=>q.y+q.h))+gap;}
+    return {...box,kids:parts,axis:band+axis,w:Math.max(...parts.map(q=>q.x+q.w))+pad,h:Math.max(...parts.map(q=>q.y+q.h))+pad};
+  };
+  const place=(q,x,y)=>{const b={x:x+q.x,y:y+q.y,w:q.w,h:q.h,axis:q.axis};boxes.set(q.id,b);for(const k of q.kids)place(k,b.x,b.y);};
+  const geometry=()=>{
+    boxes=new Map(); const top=measure(root);place(top,pad,pad);width=top.w+2*pad;height=top.h+2*pad;
+    wires=[];
+    for(const e of edges){
+      const {scope,source:src,target:dst}=ports.get(e.id),left=boxes.get(src),right=boxes.get(dst);if(!left||!right)continue; // both original endpoints are inside a folded scope
+      const y=right.y+right.axis,alt=e.id==='defer';
+      const x=alt?left.x+left.w-pad:left.x+left.w, startY=alt?left.y+left.h:left.y+left.axis, end=right.x;
+      const pts=alt?[[x,startY],[x,y],[end,y]]:[[x,startY],[end,y]];
+      const r=Math.min(unit('bend'),Math.abs(y-startY)/2,(end-x)/2);
+      const d=alt?`M${x} ${startY} V${y-r} Q${x} ${y} ${x+r} ${y} H${end}`:`M${x} ${startY} H${end}`;
+      wires.push({e,pts,d,x,y,startY,end,alt,scope,src,dst,lx:(x+end)/2});
+    }
+  };
+  const trace=()=>{
+    let ids=[],bright=[];
+    if(edge[selected])ids=[selected];
+    else if(node[selected]){
+      bright=memberList(selected);ids=edges.filter(e=>bright.includes(e.from)||bright.includes(e.to)).map(e=>e.id);
+    }else if(scenarios[scenario])ids=scenarios[scenario].route;
+    else return null;
+    for(const id of ids)bright.push(edge[id].from,edge[id].to);
+    return {ids:new Set(ids),nodes:new Set(bright.flatMap(lineage))};
+  };
+  const attrs=(id,description)=>({'data-item':id,tabindex:0,role:'button','aria-label':description,'aria-pressed':selected===id});
+  const renderBox=(id,b,t)=>{
+    const n=node[id], group=children(id).length>0, g=el('g',{...attrs(id,`${n.kind}: ${n.title}`),'data-emphasis':!t?'normal':t.nodes.has(id)?'active':'quiet'},svg);
+    el('rect',{x:b.x,y:b.y,width:b.w,height:b.h,rx:unit('radius'),class:group?'pg-scope':'pg-node','data-kind':n.kind},g);
+    el('text',{x:b.x+unit('card-pad'),y:b.y+21,class:'pg-kind'},g,n.kind.toUpperCase());
+    el('text',{x:b.x+unit('card-pad'),y:b.y+44,class:'pg-title'},g,n.title);
+    if(group){const cx=b.x+b.w-24,cy=b.y+25;
+      const sw=el('g',{role:'button',tabindex:0,'data-fold':id,'data-emphasis':t&&!t.nodes.has(id)?'quiet':'normal','aria-expanded':!folded.has(id),'aria-label':`${folded.has(id)?'Expand':'Collapse'} ${n.title}`},svg);
+      el('rect',{x:cx-14,y:cy-14,width:28,height:28,rx:6,class:'pg-toggle-face'},sw);
+      el('text',{x:cx,y:cy+6,'text-anchor':'middle',class:'pg-toggle-text'},sw,folded.has(id)?'+':'−');
+    }
+  };
+  const renderWire=(w,t)=>{
+    const {e,x,startY,y,end,alt,lx}=w, mood=!t?'normal':t.ids.has(e.id)?'active':'quiet';
+    const g=el('g',{...attrs(e.id,`${node[e.from].title} ${e.verb} ${node[e.to].title}${e.guard?', '+e.guard:''}`),class:'pg-edge','data-emphasis':mood},svg);
+    el('path',{d:w.d,class:'pg-wire-hit'},g);el('path',{d:w.d,class:'pg-route'+(alt?' pg-alt':''),'marker-end':`url(#arr-${mood==='active'?'active':'base'})`},g);
+    el('circle',{cx:x,cy:startY,r:3,class:'pg-port'},g);
+    if(e.guard)el('text',{x:lx,y:y-10,'text-anchor':'middle',class:'pg-guard'},g,e.guard);
+  };
+  const renderDetail=()=>{
+    detail.replaceChildren();
+    const link=(id,label)=>action(label||node[id]?.title||id,()=>{
+      const path=node[id]?lineage(id).slice(0,-1):lineage(edge[id].from).filter(n=>lineage(edge[id].to).includes(n));
+      path.forEach(n=>folded.delete(n));selected=id;paint();const target=svg.querySelector(`[data-item="${id}"]`);target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',inline:'nearest'});
+    });
+    if(node[selected]){
+      const n=node[selected];article('h2',n.title);article('span',lineage(n.id).map(i=>node[i].kind).join(' / '),'pg-tag');article('p',n.what);article('h3','Why');article('p',n.why);
+      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>fold(n.id));}
+      const involved=edges.filter(e=>inScope(e.from,n.id)||inScope(e.to,n.id));if(involved.length){article('h3','Original connections');involved.forEach(e=>link(e.id,`${node[e.from].title} → ${node[e.to].title}`));}
+    }else if(edge[selected]){
+      const e=edge[selected];article('h2',e.guard||`${node[e.from].title} → ${node[e.to].title}`);article('span',e.verb,'pg-tag');article('p',e.why);article('h3','Original endpoints');link(e.from,'From · '+node[e.from].title);link(e.to,'To · '+node[e.to].title);
+    }else if(scenarios[scenario]){
+      const s=scenarios[scenario];article('h2',s.title);article('p',s.why);article('h3','Ordered route');s.route.forEach((id,i)=>link(id,`${i+1}. ${node[edge[id].from].title} → ${node[edge[id].to].title}`));
+    }else{
+      article('h2','Two possible paths');article('p',model.intro);article('h3','Trace a scenario');action('01  /  '+scenarios.accepted.title,()=>switchTo('accepted'));action('02  /  '+scenarios.review.title,()=>switchTo('review'));
+      article('h3','Read the boundaries');article('p',model.boundary);
+    }
+    if(selected){article('h3','View');action('Clear item selection',()=>pick(selected));}
+  };
+  const paint=()=>{
+    const focus=document.activeElement,previous=focus?.dataset?.fold||focus?.dataset?.item,wasFold=focus?.hasAttribute('data-fold'),wasDetails=detail.contains(focus);
+    geometry();const t=trace();svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    const defs=el('defs',{},svg);for(const [id,c] of [['base','--pg-route'],['active','--pg-accent']]){
+      const marker=el('marker',{id:'arr-'+id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto',markerUnits:'userSpaceOnUse'},defs);el('path',{d:'M0,0 L10,5 L0,10 Z',fill:`var(${c})`},marker);
+    }
+    for(const [id,b] of boxes)renderBox(id,b,t);for(const w of wires)renderWire(w,t);
+    document.querySelectorAll('[data-scenario]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scenario===scenario));renderDetail();camera.draw();
+    if(previous)svg.querySelector(`[data-${wasFold?'fold':'item'}="${previous}"]`)?.focus({preventScroll:true});
+    else if(wasDetails){const next=detail.querySelector('h2');if(next){next.tabIndex=-1;next.focus({preventScroll:true});}}
+  };
+  const activate=t=>{const b=t.closest('[data-fold],[data-item]');if(!b)return false;if(b.hasAttribute('data-fold'))fold(b.dataset.fold);else pick(b.dataset.item);return true;};
+  viewport.addEventListener('click',e=>{if(!activate(e.target)){selected=null;paint();}});
+  svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target);} });
+  const panel=byId('chart-panel'),full=byId('big');full.onclick=()=>{const on=panel.classList.toggle('pg-max');for(const child of panel.parentElement.children)if(child!==panel)child.inert=on;full.setAttribute('aria-pressed',String(on));full.textContent=on?'Exit full view':'Fill window';};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(panel.classList.contains('pg-max')){full.click();full.focus();}else if(selected){selected=null;paint();}else switchTo('all');}});
+  document.querySelectorAll('[data-scenario]').forEach(b=>b.onclick=()=>switchTo(b.dataset.scenario));
+  for(const [id,k] of [['in',1.25],['out',.8]])byId(id).onclick=()=>camera.zoom(camera.scale*k);
+  byId('fit').onclick=camera.fit;paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}
+})();
+</script></body></html>

@@ -1,0 +1,15 @@
+{
+  "name": "create-graph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portable skill for interactive diagrams with guarded paths and nested scopes",
+  "type": "module",
+  "pi": {"skills": ["./SKILL.md"]},
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/model.test.mjs",
+    "screenshots": "playwright test"
+  },
+  "devDependencies": {"@playwright/test": "1.58.2"}
+}
