@@ -9,7 +9,7 @@
   const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),ports=new Map(model.projection.connections.flatMap(c=>c.originals.map(id=>[id,c])));
   document.title=model.title+' · Plan atlas';document.querySelector('h1').textContent=model.title;document.querySelector('.pg-heading p').textContent=model.caption;
   byId('other-plan').textContent='Compare: '+other.title+' →';byId('other-plan').href='?plan='+encodeURIComponent(other.id);
-  const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'));
+  const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'),camera);
   for(const [id,s] of Object.entries(scenarios))document.querySelector(`[data-scenario="${id}"]`).textContent=s.title;
   const node = Object.fromEntries(items.map(n => [n.id,n])), edge = Object.fromEntries(edges.map(e => [e.id,e]));
   const children = id => items.filter(n => n.parent===id);
@@ -29,8 +29,12 @@
   const pick=id=>{selected=selected===id?null:id;paint();};
   const itemEl=id=>svg.querySelector(`[data-item="${CSS.escape(id)}"]`);
   const visibleNode=id=>lineage(id).reverse().map(itemEl).find(Boolean);
-  function frameScenario(id,reveal=true){const route=scenarios[id]?.route;if(!route?.length)return;const last=visibleNode(edge[route.at(-1)].to),items=route.flatMap(k=>[visibleNode(edge[k].from),itemEl(k),visibleNode(edge[k].to)]);nav.focus(items,last,reveal);}
-  const switchTo=id=>{scenario=id;selected=null;paint();frameScenario(id);};
+  function frameSelection(reveal=true,unfold=true){const t=trace();if(!t)return;let changed=false;
+    if(unfold)for(const id of t.subjects)for(const p of lineage(id).slice(0,-1))if(folded.delete(p))changed=true;
+    if(changed)paint();const subjects=[...t.subjects],scopeTitles=subjects.map(id=>node[id].parent&&itemEl(node[id].parent)?.querySelector('.pg-title'));
+    nav.focus([...subjects.map(visibleNode),...Array.from(t.ids,itemEl),...scopeTitles],reveal);
+  }
+  const switchTo=id=>{scenario=id;selected=null;paint();frameSelection();};
   const fold=id=>{if(folded.has(id))folded.delete(id);else folded.add(id);paint();};
   const memberList=id=>items.filter(n=>inScope(n.id,id)).map(n=>n.id);
   const measure=id=>{
@@ -65,7 +69,7 @@
     }else if(scenarios[scenario])ids=scenarios[scenario].route;
     else return null;
     for(const id of ids)bright.push(edge[id].from,edge[id].to);
-    return {ids:new Set(ids),nodes:new Set(bright.flatMap(lineage))};
+    return {ids:new Set(ids),subjects:new Set(bright),nodes:new Set(bright.flatMap(lineage))};
   };
   const attrs=(id,description)=>({'data-item':id,tabindex:0,role:'button','aria-label':description,'aria-pressed':selected===id});
   const renderBox=(id,b,t)=>{
@@ -89,12 +93,11 @@
   const renderDetail=()=>{
     detail.replaceChildren();
     const link=(id,label)=>action(label||node[id]?.title||id,()=>{
-      const path=node[id]?lineage(id).slice(0,-1):lineage(edge[id].from).filter(n=>lineage(edge[id].to).includes(n));
-      path.forEach(n=>folded.delete(n));selected=id;paint();const target=svg.querySelector(`[data-item="${id}"]`);target?.focus({preventScroll:true});nav.focus(target,target);
+      selected=id;paint();frameSelection();itemEl(id)?.focus({preventScroll:true});
     });
     if(node[selected]){
       const n=node[selected];article('h2',n.title);article('span',lineage(n.id).map(i=>node[i].kind).join(' / '),'pg-tag');article('p',n.what);article('h3','Why');article('p',n.why);
-      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>{fold(n.id);nav.focus(itemEl(n.id),itemEl(n.id));});}
+      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>{fold(n.id);frameSelection(true,false);});}
       const involved=edges.filter(e=>inScope(e.from,n.id)||inScope(e.to,n.id));if(involved.length){article('h3','Original connections');involved.forEach(e=>link(e.id,`${node[e.from].title} → ${node[e.to].title}`));}
     }else if(edge[selected]){
       const e=edge[selected];article('h2',e.guard||`${node[e.from].title} → ${node[e.to].title}`);article('span',e.verb,'pg-tag');article('p',e.why);article('h3','Original endpoints');link(e.from,'From · '+node[e.from].title);link(e.to,'To · '+node[e.to].title);
@@ -104,7 +107,7 @@
       article('h2','Two possible paths');article('p',model.intro);article('h3','Trace a scenario');action('01  /  '+scenarios.accepted.title,()=>switchTo('accepted'));action('02  /  '+scenarios.review.title,()=>switchTo('review'));
       article('h3','Read the boundaries');article('p',model.boundary);
     }
-    if(selected){article('h3','View');action('Clear item selection',()=>pick(selected));}
+    if(selected){article('h3','View');action('Clear item selection',()=>switchTo(scenario));}
   };
   const paint=()=>{
     const focus=document.activeElement,previous=focus?.dataset?.fold||focus?.dataset?.item,wasFold=focus?.hasAttribute('data-fold'),wasDetails=detail.contains(focus);
@@ -124,5 +127,5 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(panel.classList.contains('pg-max')){full.click();full.focus();}else if(selected){selected=null;paint();}else switchTo('all');}});
   document.querySelectorAll('[data-scenario]').forEach(b=>b.onclick=()=>switchTo(b.dataset.scenario));
   for(const [id,k] of [['in',1.25],['out',.8]])byId(id).onclick=()=>{nav.stop();camera.zoom(camera.scale*k);};
-  byId('fit').onclick=()=>{nav.stop();camera.fit();};paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}frameScenario(scenario,false);
+  byId('fit').onclick=()=>{nav.stop();camera.fit();};paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}frameSelection(false);
 })();

@@ -88,11 +88,11 @@ body.pg { margin:0; background:var(--pg-paper) } .pg *, .pg *::before, .pg *::af
 window.createGraphCamera = function(port,svg,output){
   'use strict';
   const sheet=svg.parentElement;let z=1,w=port.clientWidth,h=port.clientHeight,padX=0,padY=0,fitted=false,drag=null,moved=false;
-  function measure(){w=port.clientWidth;h=port.clientHeight;padX=Math.round(w/2);padY=Math.round(h/2);sheet.style.padding=`${padY}px ${padX}px`;}
+  function measure(){w=port.clientWidth;h=port.clientHeight;padX=w;padY=h;sheet.style.padding=`${padY}px ${padX}px`;}
   function draw(){const b=svg.viewBox.baseVal;svg.style.width=b.width*z+'px';svg.style.height=b.height*z+'px';output.textContent=Math.round(z*100)+'%';}
   function world(x=w/2,y=h/2){return [(port.scrollLeft+x-padX)/z,(port.scrollTop+y-padY)/z];}
   function center(x,y,atX=w/2,atY=h/2){port.scrollTo(padX+x*z-atX,padY+y*z-atY);}
-  function zoom(next,x=w/2,y=h/2){const p=world(x,y);fitted=false;z=Math.min(5,Math.max(.025,next));draw();center(...p,x,y);}
+  function zoom(next,x=w/2,y=h/2){const p=world(x,y);fitted=false;z=Math.min(5,Math.max(Math.min(.025,z),next));draw();center(...p,x,y);}
   function fit(){const b=svg.viewBox.baseVal;if(!w||!h||!b.width||!b.height)return;zoom(Math.min((w-12)/b.width,(h-12)/b.height));fitted=true;center(b.width/2,b.height/2);}
   measure();new ResizeObserver(()=>{if(!port.clientWidth||!port.clientHeight||(w===port.clientWidth&&h===port.clientHeight))return;const p=world();measure();if(fitted)fit();else center(...p);}).observe(port);
   port.addEventListener('wheel',e=>{if(!e.deltaX&&!e.deltaY)return;e.preventDefault();const sideways=e.shiftKey||(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)),unit=e.deltaMode===1?16:e.deltaMode===2?(sideways?w:h):1;
@@ -104,11 +104,13 @@ window.createGraphCamera = function(port,svg,output){
   port.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;fitted=false;port.classList.add('pg-panning');port.scrollTo(drag.l-dx,drag.t-dy);});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])port.addEventListener(type,e=>{if(drag?.id===e.pointerId){drag=null;port.classList.remove('pg-panning');}});
   port.addEventListener('click',e=>{if(moved&&e.detail){moved=false;e.preventDefault();e.stopImmediatePropagation();}},true);
-  return {draw,fit,center,zoom,get scale(){return z;}};
+  // Unlike manual zoom, an explicit frame may need to go below the wheel's minimum.
+  function viewAt(scale,x,y,atX,atY){fitted=false;if(z!==scale){z=scale;draw();}center(x,y,atX,atY);}
+  return {draw,fit,center,zoom,viewAt,get scale(){return z;}};
 };
 
 // Connect a pinned SVG minimap to a scrolling diagram. Both use the real drawing's coordinates.
-window.createGraphNavigator = function(port, drawing, mini) {
+window.createGraphNavigator = function(port, drawing, mini, camera) {
   'use strict';
   const ns='http://www.w3.org/2000/svg', motion=matchMedia('(prefers-reduced-motion: reduce)');
   const make=(name,attrs,parent)=>{const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;};
@@ -123,17 +125,34 @@ window.createGraphNavigator = function(port, drawing, mini) {
   function redraw(){paper.replaceChildren();pairs=[];const v=drawing.viewBox.baseVal,ctm=drawing.getScreenCTM();if(!ctm?.a||!v.width)return;mini.setAttribute('viewBox',`${v.x} ${v.y} ${v.width} ${v.height}`);const inv=ctm.inverse();
     for(const el of drawing.querySelectorAll('rect.pg-scope,rect.pg-node,path.pg-route')){const path=el.localName==='path',b=path?null:el.getBBox(),m=inv.multiply(el.getScreenCTM());const glyph=make(el.localName,{...(path?{d:el.getAttribute('d')}:{x:b.x,y:b.y,width:b.width,height:b.height}),class:path?'pg-mini-wire':el.matches('.pg-scope')?'pg-mini-scope':'pg-mini-node',transform:`matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')})`,'vector-effect':'non-scaling-stroke'},paper);pairs.push([el.closest('[data-emphasis]'),glyph]);}mark();update();
   }
-  function pan(left,top,reveal=true){stop();const r=port.getBoundingClientRect(),reduced=motion.matches;
+  function glide(distance,move){stop();if(motion.matches||distance<2){move(1);return;}
+    const start=performance.now(),duration=clamp(180+distance*.12,180,380);function tick(now){const t=Math.min(1,(now-start)/duration);move(t*t*(3-2*t));frame=t<1?requestAnimationFrame(tick):0;}frame=requestAnimationFrame(tick);
+  }
+  function pan(left,top,reveal=true){const r=port.getBoundingClientRect(),reduced=motion.matches;
     // Reveal the chart on a phone without scrolling its inner viewport to a different item.
     if(reveal&&Math.min(innerHeight,r.bottom)-Math.max(0,r.top)<Math.min(200,r.height*.45))port.scrollIntoView({block:'center',inline:'nearest',behavior:reduced?'instant':'smooth'});
     const x=port.scrollLeft,y=port.scrollTop,dx=clamp(left,0,port.scrollWidth-port.clientWidth)-x,dy=clamp(top,0,port.scrollHeight-port.clientHeight)-y;
-    const move=t=>{port.scrollTo({left:x+dx*t,top:y+dy*t,behavior:'instant'});update();};if(reduced||Math.hypot(dx,dy)<2){move(1);return;}
-    const start=performance.now(),duration=clamp(180+Math.hypot(dx,dy)*.12,180,380);function tick(now){const t=Math.min(1,(now-start)/duration);move(t*t*(3-2*t));frame=t<1?requestAnimationFrame(tick):0;}frame=requestAnimationFrame(tick);
+    glide(Math.hypot(dx,dy),t=>{port.scrollTo({left:x+dx*t,top:y+dy*t,behavior:'instant'});update();});
   }
   function at(x,y,reveal=true){const m=drawing.getScreenCTM();if(!m?.a)return;const p=new DOMPoint(x,y).matrixTransform(m),o=origin();pan(port.scrollLeft+p.x-o.x-port.clientWidth/2,port.scrollTop+p.y-o.y-port.clientHeight/2,reveal);}
-  // Frame a short route without altering zoom/layout; for a larger route lead to its named destination.
-  function focus(items,destination,reveal=true){const list=[...(Array.isArray(items)?items:[items])].filter(Boolean);if(!list.length)return;const rs=list.map(el=>el.getBoundingClientRect());let l=Math.min(...rs.map(r=>r.left)),t=Math.min(...rs.map(r=>r.top)),r=Math.max(...rs.map(r=>r.right)),b=Math.max(...rs.map(r=>r.bottom));const w=port.clientWidth,h=port.clientHeight;
-    if((r-l>w*.88||b-t>h*.88)&&destination){const box=destination.getBoundingClientRect();({left:l,top:t,right:r,bottom:b}=box);}const o=origin(),cx=r-l>w*.88?l+w*.44:(l+r)/2,cy=b-t>h*.88?t+h*.4:(t+b)/2;pan(port.scrollLeft+cx-o.x-w/2,port.scrollTop+cy-o.y-h/2,reveal);
+  // Frame the semantic selection, not its destination or the bounds of its decorative ancestors.
+  function focus(items,reveal=true){
+    const list=[...new Set(items)].filter(el=>el?.isConnected);if(!list.length)return;
+    const portBox=port.getBoundingClientRect();if(reveal&&(portBox.top<0||portBox.bottom>innerHeight||portBox.left<0||portBox.right>innerWidth))port.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    const m=drawing.getScreenCTM();if(!m?.a)return;const inv=m.inverse(),world=(x,y)=>new DOMPoint(x,y).matrixTransform(inv),o=origin();
+    const rs=list.map(el=>el.getBoundingClientRect()),l=Math.min(...rs.map(r=>r.left)),r=Math.max(...rs.map(r=>r.right)),t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom));
+    const w=r-l,h=b-t,z=camera.scale,to=world((l+r)/2,(t+b)/2),miniBox=mini.parentElement.getBoundingClientRect();
+    const left=Math.max(o.x,0),top=Math.max(o.y,0),right=Math.min(o.x+port.clientWidth,innerWidth),bottom=Math.min(o.y+port.clientHeight,innerHeight);
+    const pad=12,room=(x,y,x2,y2)=>({cx:(x+x2)/2,cy:(y+y2)/2,k:Math.min(1,(x2-x-2*pad)/Math.max(1,w),(y2-y-2*pad)/Math.max(1,h))});
+    let best=room(left,top,right,bottom);if(best.k<=0)return;
+    const hw=w*best.k/2+pad,hh=h*best.k/2+pad;
+    if(best.cx+hw>miniBox.left&&best.cx-hw<miniBox.right&&best.cy+hh>miniBox.top&&best.cy-hh<miniBox.bottom){
+      // The minimap owns this corner. Use the largest remaining frame, not a covered endpoint.
+      const candidates=[room(left,Math.max(top,miniBox.bottom),right,bottom),room(left,top,Math.min(right,miniBox.left),bottom),room(left,top,right,Math.min(bottom,miniBox.top))];
+      best=candidates.reduce((best,p)=>p.k>best.k?p:best);if(best.k<=0)return;
+    }
+    const from=world(best.cx,best.cy),dx=to.x-from.x,dy=to.y-from.y;
+    glide(Math.max(z*Math.hypot(dx,dy),(1-best.k)*Math.max(w,h)),f=>{camera.viewAt(z*best.k**f,from.x+dx*f,from.y+dy*f,best.cx-o.x,best.cy-o.y);update();});
   }
   mini.addEventListener('click',e=>{const m=mini.getScreenCTM(),v=drawing.viewBox.baseVal;if(!m?.a)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());at(clamp(p.x,v.x,v.x+v.width),clamp(p.y,v.y,v.y+v.height),false);});
   mini.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();e.stopPropagation();pan(port.scrollLeft+d[0]*port.clientWidth*.5,port.scrollTop+d[1]*port.clientHeight*.5,false);}});
@@ -152,7 +171,7 @@ window.createGraphNavigator = function(port, drawing, mini) {
   const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),ports=new Map(model.projection.connections.flatMap(c=>c.originals.map(id=>[id,c])));
   document.title=model.title+' · Plan atlas';document.querySelector('h1').textContent=model.title;document.querySelector('.pg-heading p').textContent=model.caption;
   byId('other-plan').textContent='Compare: '+other.title+' →';byId('other-plan').href='?plan='+encodeURIComponent(other.id);
-  const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'));
+  const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'),camera);
   for(const [id,s] of Object.entries(scenarios))document.querySelector(`[data-scenario="${id}"]`).textContent=s.title;
   const node = Object.fromEntries(items.map(n => [n.id,n])), edge = Object.fromEntries(edges.map(e => [e.id,e]));
   const children = id => items.filter(n => n.parent===id);
@@ -172,8 +191,12 @@ window.createGraphNavigator = function(port, drawing, mini) {
   const pick=id=>{selected=selected===id?null:id;paint();};
   const itemEl=id=>svg.querySelector(`[data-item="${CSS.escape(id)}"]`);
   const visibleNode=id=>lineage(id).reverse().map(itemEl).find(Boolean);
-  function frameScenario(id,reveal=true){const route=scenarios[id]?.route;if(!route?.length)return;const last=visibleNode(edge[route.at(-1)].to),items=route.flatMap(k=>[visibleNode(edge[k].from),itemEl(k),visibleNode(edge[k].to)]);nav.focus(items,last,reveal);}
-  const switchTo=id=>{scenario=id;selected=null;paint();frameScenario(id);};
+  function frameSelection(reveal=true,unfold=true){const t=trace();if(!t)return;let changed=false;
+    if(unfold)for(const id of t.subjects)for(const p of lineage(id).slice(0,-1))if(folded.delete(p))changed=true;
+    if(changed)paint();const subjects=[...t.subjects],scopeTitles=subjects.map(id=>node[id].parent&&itemEl(node[id].parent)?.querySelector('.pg-title'));
+    nav.focus([...subjects.map(visibleNode),...Array.from(t.ids,itemEl),...scopeTitles],reveal);
+  }
+  const switchTo=id=>{scenario=id;selected=null;paint();frameSelection();};
   const fold=id=>{if(folded.has(id))folded.delete(id);else folded.add(id);paint();};
   const memberList=id=>items.filter(n=>inScope(n.id,id)).map(n=>n.id);
   const measure=id=>{
@@ -208,7 +231,7 @@ window.createGraphNavigator = function(port, drawing, mini) {
     }else if(scenarios[scenario])ids=scenarios[scenario].route;
     else return null;
     for(const id of ids)bright.push(edge[id].from,edge[id].to);
-    return {ids:new Set(ids),nodes:new Set(bright.flatMap(lineage))};
+    return {ids:new Set(ids),subjects:new Set(bright),nodes:new Set(bright.flatMap(lineage))};
   };
   const attrs=(id,description)=>({'data-item':id,tabindex:0,role:'button','aria-label':description,'aria-pressed':selected===id});
   const renderBox=(id,b,t)=>{
@@ -232,12 +255,11 @@ window.createGraphNavigator = function(port, drawing, mini) {
   const renderDetail=()=>{
     detail.replaceChildren();
     const link=(id,label)=>action(label||node[id]?.title||id,()=>{
-      const path=node[id]?lineage(id).slice(0,-1):lineage(edge[id].from).filter(n=>lineage(edge[id].to).includes(n));
-      path.forEach(n=>folded.delete(n));selected=id;paint();const target=svg.querySelector(`[data-item="${id}"]`);target?.focus({preventScroll:true});nav.focus(target,target);
+      selected=id;paint();frameSelection();itemEl(id)?.focus({preventScroll:true});
     });
     if(node[selected]){
       const n=node[selected];article('h2',n.title);article('span',lineage(n.id).map(i=>node[i].kind).join(' / '),'pg-tag');article('p',n.what);article('h3','Why');article('p',n.why);
-      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>{fold(n.id);nav.focus(itemEl(n.id),itemEl(n.id));});}
+      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>{fold(n.id);frameSelection(true,false);});}
       const involved=edges.filter(e=>inScope(e.from,n.id)||inScope(e.to,n.id));if(involved.length){article('h3','Original connections');involved.forEach(e=>link(e.id,`${node[e.from].title} → ${node[e.to].title}`));}
     }else if(edge[selected]){
       const e=edge[selected];article('h2',e.guard||`${node[e.from].title} → ${node[e.to].title}`);article('span',e.verb,'pg-tag');article('p',e.why);article('h3','Original endpoints');link(e.from,'From · '+node[e.from].title);link(e.to,'To · '+node[e.to].title);
@@ -247,7 +269,7 @@ window.createGraphNavigator = function(port, drawing, mini) {
       article('h2','Two possible paths');article('p',model.intro);article('h3','Trace a scenario');action('01  /  '+scenarios.accepted.title,()=>switchTo('accepted'));action('02  /  '+scenarios.review.title,()=>switchTo('review'));
       article('h3','Read the boundaries');article('p',model.boundary);
     }
-    if(selected){article('h3','View');action('Clear item selection',()=>pick(selected));}
+    if(selected){article('h3','View');action('Clear item selection',()=>switchTo(scenario));}
   };
   const paint=()=>{
     const focus=document.activeElement,previous=focus?.dataset?.fold||focus?.dataset?.item,wasFold=focus?.hasAttribute('data-fold'),wasDetails=detail.contains(focus);
@@ -267,6 +289,6 @@ window.createGraphNavigator = function(port, drawing, mini) {
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(panel.classList.contains('pg-max')){full.click();full.focus();}else if(selected){selected=null;paint();}else switchTo('all');}});
   document.querySelectorAll('[data-scenario]').forEach(b=>b.onclick=()=>switchTo(b.dataset.scenario));
   for(const [id,k] of [['in',1.25],['out',.8]])byId(id).onclick=()=>{nav.stop();camera.zoom(camera.scale*k);};
-  byId('fit').onclick=()=>{nav.stop();camera.fit();};paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}frameScenario(scenario,false);
+  byId('fit').onclick=()=>{nav.stop();camera.fit();};paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}frameSelection(false);
 })();
 </script></body></html>

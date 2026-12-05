@@ -6,7 +6,6 @@ for(const [plan,card,title] of [['batch','read','Batch admission'],['handoff','b
   await page.goto(example.href+'?plan='+plan);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
   await expect(page).toHaveScreenshot(`${plan}-overview.png`);
   await page.locator('[data-scenario=review]').click();await expect(page.locator('[data-item=defer]')).toHaveAttribute('data-emphasis','active');await expect(page.locator('[data-item=pass]')).toHaveAttribute('data-emphasis','quiet');
-  if(page.viewportSize().width<500)await page.getByRole('button',{name:'Fit',exact:true}).click();
   await expect(page).toHaveScreenshot(`${plan}-branch.png`);
  });
  test(`${plan}: boundaries, curved routes and guards across all fold states`,async({page})=>{
