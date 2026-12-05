@@ -59,6 +59,19 @@ body.pg { margin:0; background:var(--pg-paper) } .pg *, .pg *::before, .pg *::af
 .pg .pg-panel.pg-max{position:fixed;inset:0;z-index:20;border-radius:0}.pg .pg-max .pg-chart{min-height:0}.pg .pg-max .pg-viewport{height:0;flex:1;min-height:0}.pg .pg-max .pg-inspector{max-height:100%}body:has(.pg-max){overflow:hidden}
 @media(max-width:860px){.pg .pg-panel.pg-max{grid-template-rows:minmax(0,1fr) auto}.pg .pg-max .pg-inspector{max-height:18vh;padding:6px 12px}}
 @media(prefers-contrast:more), (forced-colors:active) { .pg [data-emphasis=quiet],.pg .pg-edge[data-emphasis=quiet] {opacity:1} .pg [data-emphasis=active] .pg-route {stroke-width:4} }
+
+.pg .pg-panel:has(.pg-map-frame){overflow:clip}
+.pg .pg-map-frame{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-width:0}
+.pg .pg-map-frame>*{grid-area:1/1}
+.pg .pg-minimap{position:sticky;z-index:2;top:8px;align-self:start;justify-self:end;margin:8px 18px 0 0;width:clamp(92px,10vw,148px);padding:4px 6px 6px;background:#fcfdfa;border:1px solid var(--pg-border);border-radius:6px;box-shadow:0 2px 8px #172d2920;line-height:1;user-select:none}
+.pg .pg-minimap figcaption{color:var(--pg-muted);font:650 9px/1.35 var(--pg-mono);letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px}
+.pg .pg-minimap svg{display:block;width:100%;height:auto;aspect-ratio:1.95;border:0;background:#f5f8f4;cursor:crosshair;overflow:visible;touch-action:manipulation}
+.pg .pg-mini-scope{stroke:#82988e;stroke-width:.7;fill:#e7eee8}.pg .pg-mini-node{stroke:#769185;stroke-width:.6;fill:#abc0b4}.pg .pg-mini-wire{stroke:#8ca296;stroke-width:.7;fill:none}
+.pg .pg-mini-node.is-active,.pg .pg-mini-scope.is-active{fill:#95b9a7}.pg .pg-mini-wire.is-active{stroke:var(--pg-accent);stroke-width:1.2}
+.pg .pg-mini-range{fill:#006657;fill-opacity:.12;stroke:#005346;stroke-width:1.8;pointer-events:none}
+.pg .pg-max .pg-map-frame{flex:1;min-height:0}.pg .pg-max .pg-map-frame>.pg-viewport{height:100%}
+@media(max-width:600px){.pg .pg-minimap{top:5px;margin:5px 15px 0 0;width:88px;padding:3px 4px 4px}.pg .pg-minimap figcaption{font-size:8px}}
+@media(forced-colors:active){.pg .pg-mini-range{stroke:Highlight;fill:none;stroke-width:2.5}}
 </style></head>
 <body class="pg"><main class="pg-shell">
   <div class="pg-mast"><span>Plan atlas / System design</span><span id="plate-number">Synthetic example</span></div>
@@ -66,7 +79,7 @@ body.pg { margin:0; background:var(--pg-paper) } .pg *, .pg *::before, .pg *::af
   <div class="pg-panel" id="chart-panel"><section class="pg-chart" aria-label="Interactive system diagram">
     <div class="pg-toolbar"><span class="pg-tag" id="scenario-label">Scenario</span><div class="pg-segment" role="group" aria-labelledby="scenario-label"><button data-scenario="all" aria-pressed="true">All paths</button><button data-scenario="accepted">Primary</button><button data-scenario="review">Alternate</button></div><div class="pg-zoom" role="group" aria-label="Diagram zoom"><button id="out" class="pg-action" aria-label="Zoom out">−</button><output id="zoom" aria-label="Zoom level"></output><button id="in" class="pg-action" aria-label="Zoom in">+</button><button id="fit" class="pg-action">Fit</button><button id="big" class="pg-action" aria-pressed="false">Fill window</button></div></div>
     <p class="pg-pan-hint">Swipe to pan. <strong>Fit</strong> shows the whole diagram.</p>
-    <div id="viewport" class="pg-viewport" tabindex="0" role="region" aria-label="Diagram: wheel zooms at pointer, Shift and wheel pans sideways, left-drag or use arrow keys to pan."><div class="pg-sheet"><svg id="drawing" class="pg-drawing" role="group" aria-label="Scope boxes show containment; arrows show flow"></svg></div></div>
+    <div class="pg-map-frame"><div id="viewport" class="pg-viewport" tabindex="0" role="region" aria-label="Diagram: wheel zooms at pointer, Shift and wheel pans sideways, left-drag or use arrow keys to pan."><div class="pg-sheet"><svg id="drawing" class="pg-drawing" role="group" aria-label="Scope boxes show containment; arrows show flow"></svg></div></div><figure class="pg-minimap"><figcaption>Minimap</figcaption><svg id="minimap" tabindex="0" role="group" aria-label="Diagram minimap. The outline shows the current view. Click to center; use arrow keys to pan."></svg></figure></div>
     <div class="pg-legend"><span>Box = scope · → next step · dashed = alternate</span><span>Wheel: zoom · Shift + wheel: sideways · left-drag: pan</span></div>
   </section><aside class="pg-inspector" aria-label="Details"><span class="pg-kicker">Inspector</span><div id="detail" aria-live="polite"></div></aside></div>
   <footer class="pg-foot"><span>Select an item to highlight its connections; other lines and cards fade. Esc clears the item. All paths resets the flow.</span><a id="other-plan" href="?plan=handoff">Compare examples →</a></footer>
@@ -93,6 +106,41 @@ window.createGraphCamera = function(port,svg,output){
   port.addEventListener('click',e=>{if(moved&&e.detail){moved=false;e.preventDefault();e.stopImmediatePropagation();}},true);
   return {draw,fit,center,zoom,get scale(){return z;}};
 };
+
+// Connect a pinned SVG minimap to a scrolling diagram. Both use the real drawing's coordinates.
+window.createGraphNavigator = function(port, drawing, mini) {
+  'use strict';
+  const ns='http://www.w3.org/2000/svg', motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const make=(name,attrs,parent)=>{const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;};
+  const paper=make('g',{'aria-hidden':'true'},mini),range=make('rect',{'data-mini-range':'',class:'pg-mini-range','vector-effect':'non-scaling-stroke','aria-hidden':'true'},mini);
+  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));let pairs=[],frame=0;
+  function stop(){cancelAnimationFrame(frame);frame=0;}
+  const origin=()=>{const r=port.getBoundingClientRect();return {x:r.left+port.clientLeft,y:r.top+port.clientTop};};
+  function update(){const m=drawing.getScreenCTM(),v=drawing.viewBox.baseVal;if(!m?.a||!v.width)return;const {x,y}=origin(),inv=m.inverse(),a=new DOMPoint(x,y).matrixTransform(inv),b=new DOMPoint(x+port.clientWidth,y+port.clientHeight).matrixTransform(inv);
+    const x1=clamp(a.x,v.x,v.x+v.width),y1=clamp(a.y,v.y,v.y+v.height);for(const [k,val] of Object.entries({x:x1,y:y1,width:clamp(b.x,v.x,v.x+v.width)-x1,height:clamp(b.y,v.y,v.y+v.height)-y1}))range.setAttribute(k,val);
+  }
+  function mark(){for(const [item,glyph] of pairs)glyph.classList.toggle('is-active',item?.dataset.emphasis==='active');}
+  function redraw(){paper.replaceChildren();pairs=[];const v=drawing.viewBox.baseVal,ctm=drawing.getScreenCTM();if(!ctm?.a||!v.width)return;mini.setAttribute('viewBox',`${v.x} ${v.y} ${v.width} ${v.height}`);const inv=ctm.inverse();
+    for(const el of drawing.querySelectorAll('rect.pg-scope,rect.pg-node,path.pg-route')){const path=el.localName==='path',b=path?null:el.getBBox(),m=inv.multiply(el.getScreenCTM());const glyph=make(el.localName,{...(path?{d:el.getAttribute('d')}:{x:b.x,y:b.y,width:b.width,height:b.height}),class:path?'pg-mini-wire':el.matches('.pg-scope')?'pg-mini-scope':'pg-mini-node',transform:`matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')})`,'vector-effect':'non-scaling-stroke'},paper);pairs.push([el.closest('[data-emphasis]'),glyph]);}mark();update();
+  }
+  function pan(left,top,reveal=true){stop();const r=port.getBoundingClientRect(),reduced=motion.matches;
+    // Reveal the chart on a phone without scrolling its inner viewport to a different item.
+    if(reveal&&Math.min(innerHeight,r.bottom)-Math.max(0,r.top)<Math.min(200,r.height*.45))port.scrollIntoView({block:'center',inline:'nearest',behavior:reduced?'instant':'smooth'});
+    const x=port.scrollLeft,y=port.scrollTop,dx=clamp(left,0,port.scrollWidth-port.clientWidth)-x,dy=clamp(top,0,port.scrollHeight-port.clientHeight)-y;
+    const move=t=>{port.scrollTo({left:x+dx*t,top:y+dy*t,behavior:'instant'});update();};if(reduced||Math.hypot(dx,dy)<2){move(1);return;}
+    const start=performance.now(),duration=clamp(180+Math.hypot(dx,dy)*.12,180,380);function tick(now){const t=Math.min(1,(now-start)/duration);move(t*t*(3-2*t));frame=t<1?requestAnimationFrame(tick):0;}frame=requestAnimationFrame(tick);
+  }
+  function at(x,y,reveal=true){const m=drawing.getScreenCTM();if(!m?.a)return;const p=new DOMPoint(x,y).matrixTransform(m),o=origin();pan(port.scrollLeft+p.x-o.x-port.clientWidth/2,port.scrollTop+p.y-o.y-port.clientHeight/2,reveal);}
+  // Frame a short route without altering zoom/layout; for a larger route lead to its named destination.
+  function focus(items,destination,reveal=true){const list=[...(Array.isArray(items)?items:[items])].filter(Boolean);if(!list.length)return;const rs=list.map(el=>el.getBoundingClientRect());let l=Math.min(...rs.map(r=>r.left)),t=Math.min(...rs.map(r=>r.top)),r=Math.max(...rs.map(r=>r.right)),b=Math.max(...rs.map(r=>r.bottom));const w=port.clientWidth,h=port.clientHeight;
+    if((r-l>w*.88||b-t>h*.88)&&destination){const box=destination.getBoundingClientRect();({left:l,top:t,right:r,bottom:b}=box);}const o=origin(),cx=r-l>w*.88?l+w*.44:(l+r)/2,cy=b-t>h*.88?t+h*.4:(t+b)/2;pan(port.scrollLeft+cx-o.x-w/2,port.scrollTop+cy-o.y-h/2,reveal);
+  }
+  mini.addEventListener('click',e=>{const m=mini.getScreenCTM(),v=drawing.viewBox.baseVal;if(!m?.a)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());at(clamp(p.x,v.x,v.x+v.width),clamp(p.y,v.y,v.y+v.height),false);});
+  mini.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();e.stopPropagation();pan(port.scrollLeft+d[0]*port.clientWidth*.5,port.scrollTop+d[1]*port.clientHeight*.5,false);}});
+  for(const k of ['wheel','pointerdown','keydown'])port.addEventListener(k,stop,{capture:true,passive:true});port.addEventListener('scroll',update,{passive:true});// Measure after the camera's resize callback has adjusted the paper margins.
+  const resize=new ResizeObserver(()=>requestAnimationFrame(update));resize.observe(port);resize.observe(drawing);resize.observe(drawing.parentElement,{box:'border-box'});
+  return {redraw,mark,focus,at,stop,update};
+};
 </script><script>// Reference plate, not a general-purpose router. Two authored tracks; layout is remeasured on disclosure.
 (() => {
   'use strict';
@@ -104,7 +152,7 @@ window.createGraphCamera = function(port,svg,output){
   const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),ports=new Map(model.projection.connections.flatMap(c=>c.originals.map(id=>[id,c])));
   document.title=model.title+' · Plan atlas';document.querySelector('h1').textContent=model.title;document.querySelector('.pg-heading p').textContent=model.caption;
   byId('other-plan').textContent='Compare: '+other.title+' →';byId('other-plan').href='?plan='+encodeURIComponent(other.id);
-  const camera=window.createGraphCamera(viewport,svg,byId('zoom'));
+  const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'));
   for(const [id,s] of Object.entries(scenarios))document.querySelector(`[data-scenario="${id}"]`).textContent=s.title;
   const node = Object.fromEntries(items.map(n => [n.id,n])), edge = Object.fromEntries(edges.map(e => [e.id,e]));
   const children = id => items.filter(n => n.parent===id);
@@ -122,7 +170,10 @@ window.createGraphCamera = function(port,svg,output){
   const article=(tag,text,cls='')=>{ const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;detail.append(n);return n; };
   const action=(text,fn,cls='pg-step')=>{const b=article('button',text,cls);b.onclick=fn;return b;};
   const pick=id=>{selected=selected===id?null:id;paint();};
-  const switchTo=id=>{scenario=id;selected=null;paint();};
+  const itemEl=id=>svg.querySelector(`[data-item="${CSS.escape(id)}"]`);
+  const visibleNode=id=>lineage(id).reverse().map(itemEl).find(Boolean);
+  function frameScenario(id,reveal=true){const route=scenarios[id]?.route;if(!route?.length)return;const last=visibleNode(edge[route.at(-1)].to),items=route.flatMap(k=>[visibleNode(edge[k].from),itemEl(k),visibleNode(edge[k].to)]);nav.focus(items,last,reveal);}
+  const switchTo=id=>{scenario=id;selected=null;paint();frameScenario(id);};
   const fold=id=>{if(folded.has(id))folded.delete(id);else folded.add(id);paint();};
   const memberList=id=>items.filter(n=>inScope(n.id,id)).map(n=>n.id);
   const measure=id=>{
@@ -182,11 +233,11 @@ window.createGraphCamera = function(port,svg,output){
     detail.replaceChildren();
     const link=(id,label)=>action(label||node[id]?.title||id,()=>{
       const path=node[id]?lineage(id).slice(0,-1):lineage(edge[id].from).filter(n=>lineage(edge[id].to).includes(n));
-      path.forEach(n=>folded.delete(n));selected=id;paint();const target=svg.querySelector(`[data-item="${id}"]`);target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',inline:'nearest'});
+      path.forEach(n=>folded.delete(n));selected=id;paint();const target=svg.querySelector(`[data-item="${id}"]`);target?.focus({preventScroll:true});nav.focus(target,target);
     });
     if(node[selected]){
       const n=node[selected];article('h2',n.title);article('span',lineage(n.id).map(i=>node[i].kind).join(' / '),'pg-tag');article('p',n.what);article('h3','Why');article('p',n.why);
-      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>fold(n.id));}
+      const kids=children(n.id);if(kids.length){article('h3','Inside this scope');kids.forEach(k=>link(k.id,k.title));action((folded.has(n.id)?'Expand':'Collapse')+' this scope',()=>{fold(n.id);nav.focus(itemEl(n.id),itemEl(n.id));});}
       const involved=edges.filter(e=>inScope(e.from,n.id)||inScope(e.to,n.id));if(involved.length){article('h3','Original connections');involved.forEach(e=>link(e.id,`${node[e.from].title} → ${node[e.to].title}`));}
     }else if(edge[selected]){
       const e=edge[selected];article('h2',e.guard||`${node[e.from].title} → ${node[e.to].title}`);article('span',e.verb,'pg-tag');article('p',e.why);article('h3','Original endpoints');link(e.from,'From · '+node[e.from].title);link(e.to,'To · '+node[e.to].title);
@@ -200,22 +251,22 @@ window.createGraphCamera = function(port,svg,output){
   };
   const paint=()=>{
     const focus=document.activeElement,previous=focus?.dataset?.fold||focus?.dataset?.item,wasFold=focus?.hasAttribute('data-fold'),wasDetails=detail.contains(focus);
-    geometry();const t=trace();svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    nav.stop();geometry();const t=trace();svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
     const defs=el('defs',{},svg);for(const [id,c] of [['base','--pg-route'],['active','--pg-accent']]){
       const marker=el('marker',{id:'arr-'+id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto',markerUnits:'userSpaceOnUse'},defs);el('path',{d:'M0,0 L10,5 L0,10 Z',fill:`var(${c})`},marker);
     }
     for(const [id,b] of boxes)renderBox(id,b,t);for(const w of wires)renderWire(w,t);
-    document.querySelectorAll('[data-scenario]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scenario===scenario));renderDetail();camera.draw();
+    document.querySelectorAll('[data-scenario]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scenario===scenario));renderDetail();camera.draw();nav.redraw();
     if(previous)svg.querySelector(`[data-${wasFold?'fold':'item'}="${previous}"]`)?.focus({preventScroll:true});
     else if(wasDetails){const next=detail.querySelector('h2');if(next){next.tabIndex=-1;next.focus({preventScroll:true});}}
   };
   const activate=t=>{const b=t.closest('[data-fold],[data-item]');if(!b)return false;if(b.hasAttribute('data-fold'))fold(b.dataset.fold);else pick(b.dataset.item);return true;};
   viewport.addEventListener('click',e=>{if(!activate(e.target)){selected=null;paint();}});
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target);} });
-  const panel=byId('chart-panel'),full=byId('big');full.onclick=()=>{const on=panel.classList.toggle('pg-max');for(const child of panel.parentElement.children)if(child!==panel)child.inert=on;full.setAttribute('aria-pressed',String(on));full.textContent=on?'Exit full view':'Fill window';};
+  const panel=byId('chart-panel'),full=byId('big');full.onclick=()=>{nav.stop();const on=panel.classList.toggle('pg-max');for(const child of panel.parentElement.children)if(child!==panel)child.inert=on;full.setAttribute('aria-pressed',String(on));full.textContent=on?'Exit full view':'Fill window';};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(panel.classList.contains('pg-max')){full.click();full.focus();}else if(selected){selected=null;paint();}else switchTo('all');}});
   document.querySelectorAll('[data-scenario]').forEach(b=>b.onclick=()=>switchTo(b.dataset.scenario));
-  for(const [id,k] of [['in',1.25],['out',.8]])byId(id).onclick=()=>camera.zoom(camera.scale*k);
-  byId('fit').onclick=camera.fit;paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}
+  for(const [id,k] of [['in',1.25],['out',.8]])byId(id).onclick=()=>{nav.stop();camera.zoom(camera.scale*k);};
+  byId('fit').onclick=()=>{nav.stop();camera.fit();};paint();if(viewport.clientWidth>=760)camera.fit();else{camera.zoom(1.1);camera.center(Math.min(width/2,viewport.clientWidth/2/camera.scale),height/2);}frameScenario(scenario,false);
 })();
 </script></body></html>

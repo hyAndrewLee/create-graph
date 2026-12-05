@@ -6,6 +6,8 @@ export function verifyPlate(){
   const parent=Object.fromEntries(m.nodes.map(n=>[n.id,n.parent??null]));
   const ends=Object.fromEntries(m.edges.map(e=>[e.id,[e.from,e.to]]));
   const groups=[...new Set(Object.values(parent).filter(Boolean))];const ids=Object.keys(parent);const lineage=id=>id?[...lineage(parent[id]),id]:[];
+  assert(groups.every(id=>sw(id)?.getAttribute('aria-expanded')==='true'),'Every scope must be expanded on load');
+  assert(q('[data-scenario="all"]').getAttribute('aria-pressed')==='true'&&[...ids,...Object.keys(ends)].every(id=>el(id)?.dataset.emphasis==='normal'),'All blocks and both branches must be drawn without emphasis on load');
   const box=id=>el(id)?.querySelector('rect').getBBox(), inside=(x,y,r)=>x>r.x+.01&&x<r.x+r.width-.01&&y>r.y+.01&&y<r.y+r.height-.01;
   const touches=(p,r)=>p.x>=r.x-.1&&p.y>=r.y-.1&&p.x<=r.x+r.width+.1&&p.y<=r.y+r.height+.1&&Math.min(Math.abs(p.x-r.x),Math.abs(p.x-r.x-r.width),Math.abs(p.y-r.y),Math.abs(p.y-r.y-r.height))<.1;
   const collide=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;

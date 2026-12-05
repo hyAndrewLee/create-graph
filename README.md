@@ -6,7 +6,9 @@ A portable skill for drawing **interactive diagrams with nested scopes and selec
 
 Open [`examples/batch.html`](examples/batch.html) from a local copy in your browser. On GitHub, choose **Download raw file** first: the file view shows source, not the interactive diagram. The single HTML file contains both synthetic examples, runs offline, and does not execute either workflow.
 
+- The diagram opens with **every block expanded and all paths visible**. Fold a group or select a route only when you want a narrower view.
 - Wheel to zoom **at the pointer**; Shift + wheel to pan sideways; left-drag an item or the paper to move the view. A click without a drag selects. On touch, swipe or use the zoom controls.
+- The **Minimap** stays in the corner of the chart on desktop, phone, and in full view. Its outline shows where you are. Click the minimap to recenter, or focus it and use the arrow keys. A scenario button pans to its route; an inspector link pans to the exact item. The drawing keeps its zoom and layout. Reduced motion makes the move instant.
 - **Fit** shows the whole drawing; **Fill window** gives it more room. Escape leaves full view, clears a selection, or returns to all paths. The inspector shows the meaning behind the selected item.
 - For Pi, put the repository in a skills directory under the name `create-graph` (for example `~/.pi/agent/skills/create-graph` if it does not already exist), then `/reload`. Try `/skill:create-graph Draw our intake process, its two outcomes, and the worker that owns each step.` The instructions also work in hosts that support `SKILL.md`.
 
@@ -54,7 +56,7 @@ npx playwright install chromium   # add --with-deps if the Linux host needs brow
 npm run screenshots              # checks geometry, real mouse/keyboard, and compares eight PNGs
 ```
 
-Both examples are checked at 1440×900 and 390×844. Tests cover every combination of folded scopes, box/label clearance, port attachment, sampled curves, alternate-path selection, original endpoints, zoom anchoring, Shift + wheel, dragging vs selecting, and full-window mode. Screenshots cover overview and selected branch at each size. On the narrow view, the branch screenshot uses **Fit** to include both outcomes. Expected images are under [`examples/screenshots`](examples/screenshots). Tests use a separate offline browser context; no accounts, credentials, or hosting are needed to view or test the examples.
+Both examples are checked at 1440×900 and 390×844. Tests cover every combination of folded scopes, box/label clearance, port attachment, sampled curves, alternate-path selection, original endpoints, zoom anchoring, Shift + wheel, dragging vs selecting, full-window mode, the pinned minimap and pan-to-focus. Screenshots cover overview and selected branch at each size. On the narrow view, the branch screenshot uses **Fit** to include both outcomes. Expected images are under [`examples/screenshots`](examples/screenshots). Tests use a separate offline browser context; no accounts, credentials, or hosting are needed to view or test the examples.
 
 **Comparing pixels:** the baselines were captured on Linux (Ubuntu 20.04), with DejaVu Sans/Mono system fonts, Playwright 1.58.2's Chromium headless shell, device scale 1, light mode and reduced motion. Compare on the same browser/OS/font stack; other platforms can rasterize the same geometry differently. The comparison allows no changed pixels. To deliberately update the design, run `npm run screenshots -- --update-snapshots=all`, inspect the new images, then run `npm run screenshots` **without** the update flag. A baseline update alone is not a passing visual comparison.
 
