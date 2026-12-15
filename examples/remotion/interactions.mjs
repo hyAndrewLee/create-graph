@@ -1,15 +1,9 @@
 import {strict as assert} from 'node:assert';
 import {setTimeout as hold} from 'node:timers/promises';
 
-export async function performShowcase(page, pointer) {
+function showcaseControls(page, pointer) {
   const {mouse} = page;
-  const graph = page.locator('#viewport');
   const detail = page.locator('#detail');
-  const fold = page.locator('[data-fold="authorize"]');
-  const timer = page.locator('[data-item="retry-timer"]');
-  const connection = page.locator('[data-item="retry-timeout"]');
-  const zoomLevel = () => page.locator('#zoom').textContent();
-  const camera = () => graph.evaluate(port => [port.scrollLeft, port.scrollTop]);
 
   async function point(locator, x = .5, y = .5) {
     const box = await locator.boundingBox();
@@ -31,8 +25,8 @@ export async function performShowcase(page, pointer) {
     }
   }
 
-  async function click(locator, target) {
-    await move(target ?? await point(locator));
+  async function click(locator, target, duration) {
+    await move(target ?? await point(locator), duration);
     assert(await locator.evaluate((el, {x, y}) => el.contains(document.elementFromPoint(x, y)), pointer),
       `Pointer cannot reach ${locator}`);
     await hold(170);
@@ -44,6 +38,31 @@ export async function performShowcase(page, pointer) {
   async function heading(name) {
     await detail.getByRole('heading', {name, exact: true}).waitFor({timeout: 2000});
   }
+
+  return {point, move, click, heading};
+}
+
+async function wirePoint(connection) {
+  return connection.locator('.pg-wire-hit').evaluate(path => {
+    const length = path.getTotalLength();
+    for (const fraction of [.5, .4, .6, .3, .7]) {
+      const {x, y} = path.getPointAtLength(length * fraction).matrixTransform(path.getScreenCTM());
+      if (path.parentElement.contains(document.elementFromPoint(x, y))) return {x, y};
+    }
+    throw new Error('The retry connection is not clickable in the viewport');
+  });
+}
+
+export async function performShowcase(page, pointer) {
+  const {mouse} = page;
+  const graph = page.locator('#viewport');
+  const detail = page.locator('#detail');
+  const fold = page.locator('[data-fold="authorize"]');
+  const timer = page.locator('[data-item="retry-timer"]');
+  const connection = page.locator('[data-item="retry-timeout"]');
+  const zoomLevel = () => page.locator('#zoom').textContent();
+  const camera = () => graph.evaluate(port => [port.scrollLeft, port.scrollTop]);
+  const {point, move, click, heading} = showcaseControls(page, pointer);
 
   async function zoomIn(at, total) {
     await move(at);
@@ -92,15 +111,7 @@ export async function performShowcase(page, pointer) {
   await click(timer);
   await heading('Wait for retry');
   await hold(1450);
-  const wirePoint = await connection.locator('.pg-wire-hit').evaluate(path => {
-    const length = path.getTotalLength();
-    for (const fraction of [.5, .4, .6, .3, .7]) {
-      const {x, y} = path.getPointAtLength(length * fraction).matrixTransform(path.getScreenCTM());
-      if (path.parentElement.contains(document.elementFromPoint(x, y))) return {x, y};
-    }
-    throw new Error('The retry connection is not clickable in the viewport');
-  });
-  await click(connection, wirePoint);
+  await click(connection, await wirePoint(connection));
   await heading('first timeout');
   await detail.getByRole('button', {name: 'From · Juniper Pay'}).waitFor({timeout: 2000});
   await hold(1550);
@@ -125,4 +136,58 @@ export async function performShowcase(page, pointer) {
   assert.notDeepEqual(await camera(), beforeMinimap, 'The minimap should pan the graph');
   await click(page.locator('#fit'));
   await hold(1200);
+}
+
+export async function performGifShowcase(page, pointer) {
+  const {click, heading} = showcaseControls(page, pointer);
+  const retry = page.locator('[data-scenario="retry-card"]');
+  const carrier = page.locator('[data-scenario="backup-label"]');
+  const timer = page.locator('[data-item="retry-timer"]');
+  const connection = page.locator('[data-item="retry-timeout"]');
+  const fold = page.locator('[data-fold="authorize"]');
+  const minimap = page.locator('#minimap');
+  const camera = () => page.locator('#viewport').evaluate(port => ({
+    x: port.scrollLeft, y: port.scrollTop, scale: document.querySelector('#drawing').getScreenCTM().a,
+  }));
+  const restingPointer = {...pointer};
+  const opening = await camera();
+  await hold(500);
+
+  // Let the minimap glide to Payments at the existing scale.
+  const payments = await minimap.evaluate(svg => {
+    const box = document.querySelector('[data-item="retry-timer"] > rect').getBBox();
+    const {x, y} = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(svg.getScreenCTM());
+    return {x, y};
+  });
+  await click(minimap, payments, 450);
+  await hold(550);
+  assert.notDeepEqual(await camera(), opening, 'The minimap should pan the graph');
+
+  await click(timer, undefined, 450);
+  await heading('Wait for retry');
+  await hold(650);
+  await click(connection, await wirePoint(connection), 350);
+  await heading('first timeout');
+  await hold(650);
+
+  await click(fold, undefined, 450);
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  await timer.waitFor({state: 'detached', timeout: 2000});
+  await hold(550);
+  await click(fold, undefined, 280);
+  assert.equal(await fold.getAttribute('aria-expanded'), 'true');
+  await hold(550);
+
+  const beforeCarrier = await camera();
+  await click(carrier, undefined, 450);
+  await heading('Carrier fallback');
+  await hold(850);
+  assert.notDeepEqual(await camera(), beforeCarrier, 'The scenario should pan the graph');
+
+  await click(retry, restingPointer, 380);
+  await heading('Payment retry');
+  await hold(720);
+  const closing = await camera();
+  assert.equal(closing.scale, opening.scale, 'The GIF should stay at one zoom level');
+  assert.deepEqual(closing, opening, 'The loop must return to its opening view');
 }
