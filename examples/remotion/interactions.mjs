@@ -49,7 +49,7 @@ async function wirePoint(connection) {
       const {x, y} = path.getPointAtLength(length * fraction).matrixTransform(path.getScreenCTM());
       if (path.parentElement.contains(document.elementFromPoint(x, y))) return {x, y};
     }
-    throw new Error('The retry connection is not clickable in the viewport');
+    throw new Error('The connection is not clickable in the viewport');
   });
 }
 
@@ -138,37 +138,55 @@ export async function performShowcase(page, pointer) {
   await hold(1200);
 }
 
+const checkoutFrame = ['[data-item="submit"] > rect', '[data-item="orders"] > rect'];
+
+async function minimapPoint(minimap, targets) {
+  return minimap.evaluate((svg, selectors) => {
+    const boxes = selectors.map(selector => document.querySelector(selector).getBBox());
+    const x = boxes.reduce((sum, box) => sum + box.x + box.width / 2, 0) / boxes.length;
+    const y = boxes.reduce((sum, box) => sum + box.y + box.height / 2, 0) / boxes.length;
+    const point = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
+    return {x: Math.round(point.x), y: Math.round(point.y)};
+  }, targets);
+}
+
+export async function prepareGifShowcase(page) {
+  await page.locator('#out').click();
+  const checkout = await minimapPoint(page.locator('#minimap'), checkoutFrame);
+  await page.mouse.click(checkout.x, checkout.y);
+  await hold(450);
+}
+
 export async function performGifShowcase(page, pointer) {
-  const {click, heading} = showcaseControls(page, pointer);
-  const retry = page.locator('[data-scenario="retry-card"]');
-  const carrier = page.locator('[data-scenario="backup-label"]');
+  const {click, heading, move} = showcaseControls(page, pointer);
+  const detail = page.locator('#detail');
+  const allPaths = page.locator('[data-scenario="all"]');
   const timer = page.locator('[data-item="retry-timer"]');
   const connection = page.locator('[data-item="retry-timeout"]');
   const fold = page.locator('[data-fold="authorize"]');
+  const fallback = page.locator('[data-item="carrier-fallback"]');
   const minimap = page.locator('#minimap');
   const camera = () => page.locator('#viewport').evaluate(port => ({
-    x: port.scrollLeft, y: port.scrollTop, scale: document.querySelector('#drawing').getScreenCTM().a,
+    x: port.scrollLeft, y: port.scrollTop, zoom: document.querySelector('#zoom').textContent,
   }));
   const restingPointer = {...pointer};
   const opening = await camera();
-  await hold(500);
+  assert.equal(opening.zoom, '80%', 'The GIF should start at 80%');
+  await hold(700);
 
-  // Let the minimap glide to Payments at the existing scale.
-  const payments = await minimap.evaluate(svg => {
-    const box = document.querySelector('[data-item="retry-timer"] > rect').getBBox();
-    const {x, y} = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(svg.getScreenCTM());
-    return {x, y};
-  });
-  await click(minimap, payments, 450);
-  await hold(550);
-  assert.notDeepEqual(await camera(), opening, 'The minimap should pan the graph');
+  const payments = await minimapPoint(minimap, [
+    '[data-item="retry-timer"] > rect', '[data-fold="authorize"] > rect',
+  ]);
+  await click(minimap, payments, 500);
+  await hold(850);
+  assert.notDeepEqual(await camera(), opening, 'The minimap should glide from Checkout to Payments');
 
   await click(timer, undefined, 450);
   await heading('Wait for retry');
-  await hold(650);
+  await hold(850);
   await click(connection, await wirePoint(connection), 350);
   await heading('first timeout');
-  await hold(650);
+  await hold(850);
 
   await click(fold, undefined, 450);
   assert.equal(await fold.getAttribute('aria-expanded'), 'false');
@@ -178,16 +196,31 @@ export async function performGifShowcase(page, pointer) {
   assert.equal(await fold.getAttribute('aria-expanded'), 'true');
   await hold(550);
 
-  const beforeCarrier = await camera();
-  await click(carrier, undefined, 450);
-  await heading('Carrier fallback');
-  await hold(850);
-  assert.notDeepEqual(await camera(), beforeCarrier, 'The scenario should pan the graph');
+  // Scenario routes frame the whole system and shrink the diagram. Use the minimap
+  // for the inter-scope glides and inspector endpoints to frame local connections.
+  await click(allPaths, undefined, 480);
+  const beforeShipping = await camera();
+  const shipping = await minimapPoint(minimap, [
+    '[data-item="primary-carrier"] > rect', '[data-item="backup-carrier"] > rect',
+  ]);
+  await click(minimap, shipping, 470);
+  await hold(800);
+  assert.notDeepEqual(await camera(), beforeShipping, 'The minimap should glide from Payments to Shipping');
 
-  await click(retry, restingPointer, 380);
-  await heading('Payment retry');
-  await hold(720);
+  await click(fallback, await wirePoint(fallback), 390);
+  await heading('no coverage');
+  await hold(780);
+  await click(detail.getByRole('button', {name: 'To · Cloudpost'}), undefined, 460);
+  await heading('Cloudpost');
+  await hold(850);
+
+  await click(allPaths, undefined, 470);
+  await heading('Order routes');
+  await click(minimap, await minimapPoint(minimap, checkoutFrame), 490);
+  await hold(700);
+  await move(restingPointer, 450);
+  await hold(500);
   const closing = await camera();
-  assert.equal(closing.scale, opening.scale, 'The GIF should stay at one zoom level');
+  assert.equal(closing.zoom, opening.zoom, 'The GIF should stay at one zoom level');
   assert.deepEqual(closing, opening, 'The loop must return to its opening view');
 }
