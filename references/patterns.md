@@ -1,6 +1,6 @@
 # Drawing a scenario without losing the system
 
-The house style is a **directed compound graph with guarded scenario paths**. This is a descriptive combination of techniques, not a Palantir product name or a claim to implement BPMN, SCXML or C4. The concrete look lives in [graph.css](../assets/graph.css). See [the desktop baseline](../examples/screenshots/desktop/batch-overview.png), [Batch admission](../examples/batch.html) for phase → worker → function, or [Worker handoff](../examples/batch.html?plan=handoff) for peer workers. Both plates use the same stylesheet and renderer. No Foundry account, fonts, icons, or service is required.
+The house style is a **directed compound graph with guarded scenario paths**. This is a descriptive combination of techniques, not a Palantir product name or a claim to implement BPMN, SCXML or C4. The concrete look lives in [graph.css](../assets/graph.css). See [the demo recording](../docs/demo.gif), [Batch admission](https://hyandrewlee.github.io/create-graph/) for phase → worker → function, or [Worker handoff](https://hyandrewlee.github.io/create-graph/?plan=handoff) for peer workers. Both plates use the same stylesheet and renderer. No Foundry account, fonts, icons, or service is required.
 
 ## Pick the right semantics
 
@@ -28,7 +28,7 @@ An architecture view explains **what exists**; a scenario view explains **what h
 
 ## Worked example and repeatable check
 
-Run `/skill:create-graph Diagram the ETL load. Put Validate batch inside Intake worker; call Load worker if valid and send mismatches to review.` To see the reference without generating anything, open `examples/batch.html` directly in a browser (no server or install); use **Compare** below the canvas for the other plate. For repeatable geometry, interaction, and screenshot checks on both plates and both viewport sizes, use the [build and test commands](../README.md#reproduce-the-checks). The geometry check samples the curves the browser actually drew; a successful data build cannot substitute for it. The checks cover border attachment, actual routed curves vs. obstacles, title/guard clearance, every combination of disclosure states, exact branch selection, endpoint inspection, keyboard and reset. These are two acceptance samples, not a proof that arbitrary user data will lay out correctly. Recheck every generated artifact with its own longest labels and actual graph.
+Run `/skill:create-graph Diagram the ETL load. Put Validate batch inside Intake worker; call Load worker if valid and send mismatches to review.` To view the reference offline, run `npm run build` and open `examples/batch.html` in a browser. Use **Compare** below the canvas for the other plate. For repeatable geometry, interaction, and screenshot checks on both plates and both viewport sizes, use the [test commands](../README.md#tests). The geometry check samples the curves the browser actually drew; a successful data build cannot substitute for it. The checks cover border attachment, actual routed curves vs. obstacles, title/guard clearance, every combination of disclosure states, exact branch selection, endpoint inspection, keyboard and reset. These are two acceptance samples, not a proof that arbitrary user data will lay out correctly. Recheck every generated artifact with its own longest labels and actual graph.
 
 ## Research behind the choices
 
