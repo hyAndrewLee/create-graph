@@ -1,0 +1,19 @@
+{
+  "name": "create-graph-remotion-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "studio": "remotion studio video.jsx",
+    "render": "remotion render video.jsx Showcase out/moonfern-market.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
+  }
+}

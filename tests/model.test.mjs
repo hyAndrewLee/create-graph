@@ -21,6 +21,25 @@ test('handoff groups two distinct original pairs without adding the brief input 
  assert.deepEqual(handoff.edges.filter(e=>['brief-input','pass'].includes(e.id)).map(e=>[e.from,e.to]),[['scope','start'],['brief','start']]);
  assert.deepEqual(p.scenarios,[{id:'accepted',route:['inspect','pass']},{id:'review',route:['inspect','defer']}]);
 });
+test('showcase projects the paid order across domains and retains the authorization retry', async () => {
+ const showcase = JSON.parse(await read('examples/models/showcase.json'));
+ const projection = project(showcase);
+ assert.ok(showcase.nodes.length >= 40 && showcase.nodes.length <= 70);
+ assert.ok(new Set(showcase.edges.map(edge => edge.kind)).size > 4);
+ assert.deepEqual(projection.connections.find(c => c.originals.includes('enqueue-ship')), {
+  scope: 'market', source: 'payments', target: 'fulfilment', kind: 'sibling',
+  originals: ['enqueue-ship'],
+ });
+ const retry = projection.scenarios.find(s => s.id === 'retry-card').route;
+ const firstAttempt = retry.indexOf('send-primary');
+ assert.deepEqual(retry.slice(firstAttempt, firstAttempt + 4),
+  ['send-primary', 'retry-timeout', 'retry-primary', 'send-primary']);
+ const fallback = projection.scenarios.find(s => s.id === 'backup-card').route;
+ assert.ok(fallback.includes('switch-processor') && !fallback.includes('approve-primary'));
+ const decline = projection.scenarios.find(s => s.id === 'declined-card').route;
+ assert.equal(decline.at(-1), 'decline-payment');
+ assert.ok(!decline.includes('enqueue-ship'));
+});
 test('rejects bad identities, containment, endpoints and disconnected sequential scenarios',()=>{
  const change=f=>{const m=structuredClone(batch);f(m);return ()=>project(m);};
  for(const [f,msg] of [[m=>m.nodes.push(m.nodes[0]),/Duplicate/],[m=>m.edges.push(m.edges[0]),/Duplicate/],[m=>m.edges[0].id=m.nodes[0].id,/Duplicate/],[m=>m.nodes[0].parent='absent',/Unknown parent/],[m=>m.nodes[0].parent='check',/Containment cycle/],[m=>m.edges[0].to='absent',/endpoint/],[m=>m.scenarios[0].route=['absent'],/Unknown scenario edge/],[m=>m.scenarios[0].route=['pass','defer'],/Disconnected/]])assert.throws(change(f),msg);

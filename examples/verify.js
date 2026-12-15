@@ -39,6 +39,16 @@ export function verifyPlate(){
     }
     assert(checked.size===document.querySelectorAll('.pg-edge').length,'Unexpected drawn connection');
   };
+  if(m.id==='showcase'){
+    geometry();
+    for(const group of groups){
+      foldTo(group,false);geometry();foldTo(group,true);
+    }
+    foldTo('authorize',false);foldTo('card-service',false);geometry();
+    foldTo('card-service',true);geometry();foldTo('authorize',true);
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'Horizontal page overflow');
+    return {routesChecked:routed};
+  }
   for(let mask=0;mask<2**groups.length;mask++){
     groups.forEach(g=>foldTo(g,true));[...groups].reverse().forEach((g,i)=>{if(mask&(1<<i))foldTo(g,false);});geometry();
   }
