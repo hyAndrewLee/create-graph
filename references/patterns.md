@@ -1,6 +1,6 @@
 # Drawing a scenario without losing the system
 
-The house style is a **directed compound graph with guarded scenario paths**. This is a descriptive combination of techniques, not a Palantir product name or a claim to implement BPMN, SCXML or C4. The concrete look lives in [graph.css](../assets/graph.css). See [Moonfern Market](https://hyandrewlee.github.io/create-graph/) and its [demo recording](../docs/demo.gif) for an order system with retries and fallbacks, [Batch admission](https://hyandrewlee.github.io/create-graph/?plan=batch) for phase → worker → function, or [Worker handoff](https://hyandrewlee.github.io/create-graph/?plan=handoff) for peer workers. All three use the same stylesheet and renderer. No Foundry account, fonts, icons, or service is required.
+The house style is a **directed compound graph with guarded scenario paths**. This is a descriptive combination of techniques, not a Palantir product name or a claim to implement BPMN, SCXML or C4. The concrete look lives in [graph.css](../assets/graph.css). See [Moonfern Market](https://hyandrewlee.github.io/create-graph/) and its [demo recording](../docs/demo.gif) for an order system with retries and fallbacks, nested from domain → service → function. It uses the same stylesheet and renderer. No Foundry account, fonts, icons, or service is required.
 
 ## Pick the right semantics
 
@@ -28,7 +28,7 @@ An architecture view explains **what exists**; a scenario view explains **what h
 
 ## Worked example and repeatable check
 
-Run `/skill:create-graph Diagram the ETL load. Put Validate batch inside Intake worker; call Load worker if valid and send mismatches to review.` To view the reference offline, run `npm run build` and open `examples/batch.html?plan=batch` in a browser. Links below the canvas open the other examples. The [test commands](../README.md#tests) check geometry, interaction, and screenshot consistency at desktop and phone widths. The geometry check samples the curves the browser actually drew. It covers every combination of disclosure states in the two smaller examples and individual and nested folds in Moonfern Market. Recheck every generated artifact with its own longest labels and actual graph.
+Run `/skill:create-graph Diagram the card payment. Put Authorize card inside Card authorization; retry Juniper Pay once after a timeout and fall back to Kite Pay only if no charge was made.` To view the reference offline, run `npm run build` and open `examples/index.html` in a browser. The [test commands](../README.md#tests) check geometry, interaction, and screenshot consistency at desktop and phone widths. The geometry check samples the curves the browser actually drew. It covers Moonfern Market with every scope expanded, each scope folded on its own, nested folds and every scope folded. Recheck every generated artifact with its own longest labels and actual graph.
 
 ## Research behind the choices
 
