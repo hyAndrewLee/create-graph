@@ -38,7 +38,7 @@ npm --prefix examples/remotion run record:gif
 
 The command replaces `docs/demo.gif`. Pass `-- /absolute/path/to/demo.gif` to write to a different file. The recorder uses Remotion’s bundled FFmpeg to encode an infinite 1200 × 800 loop with a shared color palette and 25 fps timing.
 
-`performGifShowcase` in [interactions.mjs](interactions.mjs) shows the minimap glide, a node and its connection, a scope collapse and expansion, and scenario changes. The live page drives the pans at a fixed scale. The recording starts and ends on Payment retry with the cursor in the same place.
+`performGifShowcase` in [interactions.mjs](interactions.mjs) starts in Checkout, glides to Payments to inspect a retry and fold its scope, then glides to Shipping to inspect the carrier fallback. The minimap and inspector drive the page’s own pans at a fixed 80% zoom. The recording returns to the same Checkout view and cursor position.
 
 ## Change the interaction sequence
 

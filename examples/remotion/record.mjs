@@ -8,7 +8,7 @@ import {chromium} from 'playwright';
 import {build} from '../../scripts/build.mjs';
 import {installCursor} from './cursor.mjs';
 import {fps as videoFps, viewport as videoViewport} from './format.mjs';
-import {performGifShowcase, performShowcase} from './interactions.mjs';
+import {performGifShowcase, performShowcase, prepareGifShowcase} from './interactions.mjs';
 
 const run = promisify(execFile);
 const [, , ...args] = process.argv;
@@ -43,21 +43,10 @@ try {
   browser = await chromium.launch({executablePath: process.env.CREATE_GRAPH_CHROME});
   const page = await browser.newPage({viewport, deviceScaleFactor: 1, reducedMotion: 'no-preference'});
   await page.goto(pathToFileURL(html).href);
-  // The published page starts at readable zoom. Open the recording on its own Fit view.
-  await page.locator('#fit').click();
-  const retry = page.locator('[data-scenario="retry-card"]');
-  if (gif) {
-    await retry.click();
-    // Let the initial route framing finish before recording the loop.
-    await page.waitForTimeout(450);
-  }
+  if (gif) await prepareGifShowcase(page);
+  else await page.locator('#fit').click();
   await page.evaluate(installCursor);
-  const pointer = {x: 1400, y: 118};
-  if (gif) {
-    const button = await retry.boundingBox();
-    pointer.x = Math.round(button.x + button.width / 2);
-    pointer.y = Math.round(button.y + button.height / 2);
-  }
+  const pointer = gif ? {x: 713, y: 239} : {x: 1400, y: 118};
   await page.mouse.move(pointer.x, pointer.y);
 
   const cdp = await page.context().newCDPSession(page);
