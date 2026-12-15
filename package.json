@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Portable skill for interactive diagrams with guarded paths and nested scopes",
+  "license": "MIT",
   "type": "module",
   "pi": {"skills": ["./SKILL.md"]},
   "engines": {"node": ">=20"},

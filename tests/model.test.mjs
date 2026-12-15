@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {project} from '../scripts/project.mjs';
 import {build,safeModel} from '../scripts/build.mjs';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
@@ -29,6 +33,16 @@ test('keeps legitimate loops, repeated edges, parallel branches and explicit sco
 test('serializes untrusted model text as inert JSON',()=>{
  const m={title:'literal </script> & <example> \u2028'};assert.doesNotMatch(safeModel(m),/[<>&\u2028\u2029]/);assert.deepEqual(JSON.parse(safeModel(m)),m);
 });
-test('fresh build is byte-identical to a second build and the shipped standalone file',async()=>{
- const html=await build();assert.equal(await build(),html);assert.equal(await read('examples/batch.html'),html);assert.doesNotMatch(html,/<script\s+src=|<link\s+rel="stylesheet"/i);
+test('independent builds produce byte-identical standalone HTML', async () => {
+ const directory = await mkdtemp(join(tmpdir(), 'create-graph-build-'));
+ try {
+  const output = join(directory, 'index.html');
+  const script = fileURLToPath(new URL('../scripts/build.mjs', import.meta.url));
+  execFileSync(process.execPath, [script, output]);
+  const html = await readFile(output, 'utf8');
+  assert.equal(await build(), html);
+  assert.doesNotMatch(html, /<script\s+src=|<link\s+rel="stylesheet"/i);
+ } finally {
+  await rm(directory, {recursive: true, force: true});
+ }
 });

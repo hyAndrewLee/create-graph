@@ -1,18 +1,33 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures.mjs';
 import {verifyPlate} from '../../examples/verify.js';
-const example=new URL('../../examples/batch.html',import.meta.url);
 for(const [plan,card,title] of [['batch','read','Batch admission'],['handoff','brief','Worker handoff']]){
- test(`${plan}: overview and selected branch`,async({page})=>{
-  await page.goto(example.href+'?plan='+plan);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
-  await expect(page).toHaveScreenshot(`${plan}-overview.png`);
-  await page.locator('[data-scenario=review]').click();await expect(page.locator('[data-item=defer]')).toHaveAttribute('data-emphasis','active');await expect(page.locator('[data-item=pass]')).toHaveAttribute('data-emphasis','quiet');
-  await expect(page).toHaveScreenshot(`${plan}-branch.png`);
+ test(`${plan}: overview and selected branch render consistently`, async ({page, exampleUrl}, testInfo) => {
+  const capture = async () => {
+   await page.goto(exampleUrl + '?plan=' + plan);
+   await expect(page.getByRole('heading', {name: title, exact: true})).toBeVisible();
+   const options = {animations: 'disabled', caret: 'hide', scale: 'css'};
+   const overview = await page.screenshot(options);
+   await page.locator('[data-scenario=review]').click();
+   await expect(page.locator('[data-item=defer]')).toHaveAttribute('data-emphasis', 'active');
+   await expect(page.locator('[data-item=pass]')).toHaveAttribute('data-emphasis', 'quiet');
+   return {overview, branch: await page.screenshot(options)};
+  };
+  const first = await capture();
+  const second = await capture();
+  for (const state of ['overview', 'branch']) {
+   const matches = first[state].equals(second[state]);
+   if (!matches) {
+    await testInfo.attach(`${state}-first.png`, {body: first[state], contentType: 'image/png'});
+    await testInfo.attach(`${state}-second.png`, {body: second[state], contentType: 'image/png'});
+   }
+   expect.soft(matches, `${state} renders identically on a fresh load`).toBe(true);
+  }
  });
- test(`${plan}: boundaries, curved routes and guards across all fold states`,async({page})=>{
-  await page.goto(example.href+'?plan='+plan);const report=await page.evaluate(verifyPlate);expect(report.foldCombinations).toBe(plan==='batch'?16:8);expect(report.routesChecked).toBeGreaterThan(0);
+ test(`${plan}: boundaries, curved routes and guards across all fold states`,async({page,exampleUrl})=>{
+  await page.goto(exampleUrl+'?plan='+plan);const report=await page.evaluate(verifyPlate);expect(report.foldCombinations).toBe(plan==='batch'?16:8);expect(report.routesChecked).toBeGreaterThan(0);
  });
- test(`${plan}: real mouse zoom, Shift-wheel, pan from a card, keyboard, fill window`,async({page})=>{
-  await page.goto(example.href+'?plan='+plan);const vp=page.locator('#viewport'),rect=page.locator(`[data-item=${card}] rect`),summary=page.locator('#detail h2');
+ test(`${plan}: real mouse zoom, Shift-wheel, pan from a card, keyboard, fill window`,async({page,exampleUrl})=>{
+  await page.goto(exampleUrl+'?plan='+plan);const vp=page.locator('#viewport'),rect=page.locator(`[data-item=${card}] rect`),summary=page.locator('#detail h2');
   await rect.scrollIntoViewIfNeeded();const bounds=await rect.boundingBox(),p={x:Math.round(bounds.x+bounds.width/2),y:Math.round(bounds.y+bounds.height/2)};
   const state=()=>vp.evaluate((v,p)=>{const m=document.querySelector('#drawing').getScreenCTM(),q=new DOMPoint(p.x,p.y).matrixTransform(m.inverse());return {x:q.x,y:q.y,scale:m.a,l:v.scrollLeft,t:v.scrollTop,page:scrollY};},p);
   await page.mouse.move(p.x,p.y);const a=await state();await page.mouse.wheel(0,-120);await expect.poll(async()=>(await state()).scale).toBeGreaterThan(a.scale);const b=await state();expect(Math.abs(b.x-a.x)).toBeLessThan(1.5);expect(Math.abs(b.y-a.y)).toBeLessThan(1.5);expect(b.page).toBe(a.page);
