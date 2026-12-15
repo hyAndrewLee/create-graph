@@ -3,14 +3,19 @@ import {verifyPlate} from '../../examples/verify.js';
 for(const [plan,card,title] of [['batch','read','Batch admission'],['handoff','brief','Worker handoff']]){
  test(`${plan}: overview and selected branch render consistently`, async ({page, exampleUrl}, testInfo) => {
   const capture = async () => {
-   await page.goto(exampleUrl + '?plan=' + plan);
-   await expect(page.getByRole('heading', {name: title, exact: true})).toBeVisible();
-   const options = {animations: 'disabled', caret: 'hide', scale: 'css'};
-   const overview = await page.screenshot(options);
-   await page.locator('[data-scenario=review]').click();
-   await expect(page.locator('[data-item=defer]')).toHaveAttribute('data-emphasis', 'active');
-   await expect(page.locator('[data-item=pass]')).toHaveAttribute('data-emphasis', 'quiet');
-   return {overview, branch: await page.screenshot(options)};
+   const fresh = await page.context().newPage();
+   try {
+    await fresh.goto(exampleUrl + '?plan=' + plan);
+    await expect(fresh.getByRole('heading', {name: title, exact: true})).toBeVisible();
+    const options = {animations: 'disabled', caret: 'hide', scale: 'css'};
+    const overview = await fresh.screenshot(options);
+    await fresh.locator('[data-scenario=review]').click();
+    await expect(fresh.locator('[data-item=defer]')).toHaveAttribute('data-emphasis', 'active');
+    await expect(fresh.locator('[data-item=pass]')).toHaveAttribute('data-emphasis', 'quiet');
+    return {overview, branch: await fresh.screenshot(options)};
+   } finally {
+    await fresh.close();
+   }
   };
   const first = await capture();
   const second = await capture();
