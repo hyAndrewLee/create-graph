@@ -1,33 +1,33 @@
-# Animate a Create Graph diagram with Remotion
+# Record the Create Graph showcase
 
-This example turns the Moonfern Market showcase into a silent 15-second, 1920 × 1080 MP4 at 30 fps. It starts with the whole platform, opens nested payment scopes, and highlights the payment retry and carrier fallback.
+Playwright drives the same standalone Moonfern Market page built by the GitHub Pages workflow. The recording opens with the full graph, then shows drag panning, pointer-centered wheel zoom, nested scope controls, scenario highlights, node and connection details, the minimap, and Fit. Chromium records the live page with a visible pointer and click ripples. Remotion adds an end card and exports a silent 1920 × 1080 MP4 at 30 fps.
 
-From the repository root, using Node.js 20 or newer:
+From the repository root, with Node.js 20 or newer:
 
 ```sh
 cd examples/remotion
 npm ci
 npx playwright install chromium --only-shell
-npm run capture
-npm run studio
+npm run record
+npm run preview
 ```
 
-Choose **Showcase** in Studio. To render the MP4, run this in another terminal from `examples/remotion`:
+Choose **Showcase** in Studio. To render from `examples/remotion`:
 
 ```sh
-npm run render
+npm run render -- out/moonfern-market.mp4
 ```
 
-The MP4 is written to `out/moonfern-market.mp4`. The capture command exports the graph's SVG at each authored diagram state into `public/scenes/`. Remotion controls the timing, camera push, and captions in [video.jsx](video.jsx).
+The recorder writes `showcase.mp4` and its frame count to `public/`. The recording and final export are ignored by Git. To keep all media outside the example, pass the same absolute recording directory to record, preview, and render:
 
-To use an installed Chrome, set `CREATE_GRAPH_CHROME` to its executable path for capture. Pass the same path to Remotion with `npm run render -- --browser-executable="/path/to/chrome"`.
+```sh
+npm run record -- /absolute/path/to/recording
+npm run preview -- --public-dir=/absolute/path/to/recording
+npm run render -- /absolute/path/to/moonfern-market.mp4 --public-dir=/absolute/path/to/recording
+```
 
-## Use your own diagram
+To use an installed Chrome, set `CREATE_GRAPH_CHROME` to its executable path for recording and pass `--browser-executable=/path/to/chrome` to Remotion when rendering.
 
-1. Start with [the showcase model](../models/showcase.json). Edit its nodes, containment, edges, and scenario routes. Run `node scripts/project.mjs examples/models/showcase.json` from the repository root to validate it. Keep the columns and tracks in [showcase-layout.js](../showcase-layout.js) in sync with your node and edge IDs.
-2. Edit [scenes.js](scenes.js). Each scene sets a duration and caption. Use `region` to frame a scope by node ID, `fold` to collapse scopes, and `scenario` to highlight a route by scenario ID.
-3. Run `npm run capture` again, then preview or render.
+## Change the interaction sequence
 
-For a different standalone plate made with the same Create Graph template, use `npm run capture -- /absolute/path/to/plate.html model-id` with your edited scenes.
-
-[Remotion Studio documentation](https://www.remotion.dev/docs/studio)
+Edit [interactions.mjs](interactions.mjs). `move` glides the pointer to a screen coordinate, `click` moves to and presses a target, and `hold` gives the viewer time to read a state. `point` resolves a target’s current position after the camera moves. For SVG connections, choose a point on the actual hit path. Each visible action uses Playwright mouse input, so the recording exercises the page’s regular controls and camera. Rerun `npm run record` after editing the sequence, then preview or render again. Remotion reads the new frame count automatically.

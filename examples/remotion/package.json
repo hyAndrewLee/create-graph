@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "capture": "node capture.mjs",
-    "studio": "remotion studio video.jsx",
-    "render": "remotion render video.jsx Showcase out/moonfern-market.mp4"
+    "record": "node record.mjs",
+    "preview": "remotion studio video.jsx",
+    "render": "remotion render video.jsx Showcase"
   },
   "dependencies": {
     "@remotion/cli": "4.0.550",

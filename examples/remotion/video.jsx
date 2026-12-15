@@ -1,71 +1,38 @@
 import React from 'react';
-import {
-  AbsoluteFill, Composition, Easing, Img, Sequence, interpolate, registerRoot, staticFile,
-  useCurrentFrame, useVideoConfig,
-} from 'remotion';
-import {scenes, title} from './scenes.js';
+import {AbsoluteFill, Composition, OffthreadVideo, Sequence, registerRoot, staticFile} from 'remotion';
+import {fps, viewport} from './format.mjs';
 
-const fps = 30;
-const durationInFrames = scenes.reduce((frames, scene) => frames + scene.seconds * fps, 0);
+const endCardFrames = Math.round(1.3 * fps);
 
-function Scene({scene}) {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const frames = scene.seconds * fps;
-  const zoom = interpolate(frame, [0, frames - 1], [1, 1.035], {
-    easing: Easing.inOut(Easing.quad), extrapolateRight: 'clamp',
-  });
-  const entrance = interpolate(frame, [0, 9], [0, 1], {extrapolateRight: 'clamp'});
-  return (
-    <AbsoluteFill style={{padding: '58px 80px', background: '#f5f6f2'}}>
-      <header style={{opacity: entrance}}>
-        <div style={{fontFamily: 'monospace', fontSize: 22, letterSpacing: 3, color: '#006657'}}>
-          {title.toUpperCase()}
-        </div>
-        <h1 style={{fontSize: 56, lineHeight: 1.1, margin: '14px 0 24px'}}>{scene.title}</h1>
-      </header>
-      <div style={{
-        position: 'relative', flex: 1, overflow: 'hidden', border: '2px solid #cbd4ce',
-        borderRadius: 20, background: '#fafbf8',
-        backgroundImage: 'radial-gradient(#d8dfd9 1px, transparent 1px)',
-        backgroundSize: '16px 16px',
-      }}>
-        <Img
-          src={staticFile(`scenes/${scene.id}.svg`)}
-          style={{
-            width: '100%', height: '100%', objectFit: 'contain', padding: 26,
-            boxSizing: 'border-box', transform: `scale(${zoom})`, opacity: entrance,
-          }}
-        />
-      </div>
-      <p style={{margin: '24px 0 0', fontSize: 29, opacity: entrance}}>{scene.caption}</p>
-    </AbsoluteFill>
-  );
+async function readRecording({abortSignal}) {
+  const response = await fetch(staticFile('showcase.json'), {signal: abortSignal});
+  if (!response.ok) throw new Error('Run npm run record before opening or rendering Showcase.');
+  const {frameCount} = await response.json();
+  return {durationInFrames: frameCount + endCardFrames, props: {frameCount}};
 }
 
-function Showcase() {
-  let from = 0;
+function Showcase({frameCount}) {
   return (
-    <AbsoluteFill style={{fontFamily: 'system-ui, sans-serif', color: '#182d2b'}}>
-      {scenes.map((scene) => {
-        const duration = scene.seconds * fps;
-        const start = from;
-        from += duration;
-        return (
-          <Sequence key={scene.id} from={start} durationInFrames={duration} name={scene.title}>
-            <Scene scene={scene} />
-          </Sequence>
-        );
-      })}
+    <AbsoluteFill style={{background: '#f5f6f2'}}>
+      <Sequence name="Live showcase" durationInFrames={frameCount}>
+        <OffthreadVideo src={staticFile('showcase.mp4')} muted />
+      </Sequence>
+      <Sequence name="End card" from={frameCount} durationInFrames={endCardFrames}>
+        <AbsoluteFill style={{
+          alignItems: 'center', justifyContent: 'center', gap: 22,
+          background: '#182d2b', color: '#f5f6f2', fontFamily: 'system-ui, sans-serif',
+        }}>
+          <div style={{fontSize: 94, fontWeight: 650, letterSpacing: -4}}>Create Graph</div>
+          <div style={{fontSize: 32, color: '#bde3d7'}}>hyandrewlee.github.io/create-graph</div>
+        </AbsoluteFill>
+      </Sequence>
     </AbsoluteFill>
   );
 }
 
 function Root() {
-  return (
-    <Composition id="Showcase" component={Showcase} width={1920} height={1080}
-      fps={fps} durationInFrames={durationInFrames} />
-  );
+  return <Composition id="Showcase" component={Showcase} {...viewport} fps={fps}
+    defaultProps={{frameCount: 1}} calculateMetadata={readRecording} />;
 }
 
 registerRoot(Root);
