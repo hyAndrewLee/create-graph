@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "record": "node record.mjs",
+    "record:gif": "node record.mjs --gif",
     "preview": "remotion studio video.jsx",
     "render": "remotion render video.jsx Showcase"
   },

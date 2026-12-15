@@ -28,6 +28,18 @@ npm run render -- /absolute/path/to/moonfern-market.mp4 --public-dir=/absolute/p
 
 To use an installed Chrome, set `CREATE_GRAPH_CHROME` to its executable path for recording and pass `--browser-executable=/path/to/chrome` to Remotion when rendering.
 
+## Regenerate the README GIF
+
+After installing the dependencies and Chromium above, run this from the repository root:
+
+```sh
+npm --prefix examples/remotion run record:gif
+```
+
+The command replaces `docs/demo.gif`. Pass `-- /absolute/path/to/demo.gif` to write to a different file. The recorder uses Remotion’s bundled FFmpeg to encode an infinite 1200 × 800 loop with a shared color palette and 25 fps timing.
+
+`performGifShowcase` in [interactions.mjs](interactions.mjs) shows the minimap glide, a node and its connection, a scope collapse and expansion, and scenario changes. The live page drives the pans at a fixed scale. The recording starts and ends on Payment retry with the cursor in the same place.
+
 ## Change the interaction sequence
 
 Edit [interactions.mjs](interactions.mjs). `move` glides the pointer to a screen coordinate, `click` moves to and presses a target, and `hold` gives the viewer time to read a state. `point` resolves a target’s current position after the camera moves. For SVG connections, choose a point on the actual hit path. Each visible action uses Playwright mouse input, so the recording exercises the page’s regular controls and camera. Rerun `npm run record` after editing the sequence, then preview or render again. Remotion reads the new frame count automatically.
