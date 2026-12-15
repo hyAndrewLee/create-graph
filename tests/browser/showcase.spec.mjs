@@ -2,20 +2,14 @@ import {test,expect} from './fixtures.mjs';
 import {writeFile} from 'node:fs/promises';
 import {verifyPlate} from '../../examples/verify.js';
 
-test('showcase opens expanded at readable zoom and keeps the reference plates reachable', async ({page,exampleUrl})=>{
+test('showcase opens expanded at readable zoom as the only example', async ({page,exampleUrl})=>{
   await page.goto(exampleUrl);
   await expect(page.getByRole('heading',{name:'Moonfern Market',exact:true})).toBeVisible();
   await expect(page.locator('#zoom')).toHaveText('100%');
   await expect(page.locator('#minimap')).toBeInViewport();
   expect((await page.evaluate(verifyPlate)).routesChecked).toBeGreaterThan(32);
 
-  const examples=page.getByRole('navigation',{name:'Other examples'});
-  await examples.getByRole('link',{name:/Batch admission/}).click();
-  await expect(page.getByRole('heading',{name:'Batch admission',exact:true})).toBeVisible();
-  await examples.getByRole('link',{name:/Worker handoff/}).click();
-  await expect(page.getByRole('heading',{name:'Worker handoff',exact:true})).toBeVisible();
-  await examples.getByRole('link',{name:/Moonfern Market/}).click();
-  await expect(page.getByRole('heading',{name:'Moonfern Market',exact:true})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Other examples'})).toHaveCount(0);
 });
 
 test('showcase repeats the same overview and retry captures and inspects exact endpoints', async ({page,exampleUrl},testInfo)=>{

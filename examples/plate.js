@@ -9,9 +9,6 @@
   const scenarios=Object.fromEntries(model.scenarios.map(s=>[s.id,s])),connections=model.projection.connections;
   const bundleId=c=>'bundle:'+c.originals[0],bundles=new Map(connections.filter(c=>c.originals.length>1).map(c=>[bundleId(c),c.originals]));
   document.title=model.title+' · Plan atlas';document.querySelector('h1').textContent=model.title;document.querySelector('.pg-heading p').textContent=model.caption;
-  for(const other of plans.filter(plan=>plan!==model)){
-    const link=document.createElement('a');link.href='?plan='+encodeURIComponent(other.id);link.textContent=other.title+' →';byId('other-plans').append(link);
-  }
   const camera=window.createGraphCamera(viewport,svg,byId('zoom')),nav=window.createGraphNavigator(viewport,svg,byId('minimap'),camera);
   for(const s of model.scenarios){
     const button=document.createElement('button');button.dataset.scenario=s.id;button.textContent=s.title;byId('scenarios').append(button);
@@ -51,7 +48,7 @@
     if(showcase)return {...box,kids:parts,...showcase.arrange(id,parts)};
     const [a,b,c]=parts; const row=c&&id===root?[a,b]:parts;
     const axis=Math.max(...row.map(q=>q.axis));let x=pad;
-    // Authored gutter for the handoff pair names and guards, not arbitrary label sizing.
+    // Authored gutter for bundled pair names and guards, not arbitrary label sizing.
     const gutter=connections.some(c=>c.scope===id&&c.originals.length>1)?288:id===root?lane:gap;
     for(const q of row){q.x=x;q.y=band+axis-q.axis;x+=q.w+gutter;}
     if(c&&id===root){c.x=b.x;c.y=Math.max(...row.map(q=>q.y+q.h))+gap;}

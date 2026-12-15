@@ -39,26 +39,22 @@ export function verifyPlate(){
     }
     assert(checked.size===document.querySelectorAll('.pg-edge').length,'Unexpected drawn connection');
   };
-  if(m.id==='showcase'){
-    geometry();
-    for(const group of groups){
-      foldTo(group,false);geometry();foldTo(group,true);
-    }
-    foldTo('authorize',false);foldTo('card-service',false);geometry();
-    foldTo('card-service',true);geometry();foldTo('authorize',true);
-    assert(document.documentElement.scrollWidth<=innerWidth+1,'Horizontal page overflow');
-    return {routesChecked:routed};
+  let foldStates=0;const check=()=>{geometry();foldStates++;};
+  check();
+  for(const group of groups){
+    foldTo(group,false);check();foldTo(group,true);
   }
-  for(let mask=0;mask<2**groups.length;mask++){
-    groups.forEach(g=>foldTo(g,true));[...groups].reverse().forEach((g,i)=>{if(mask&(1<<i))foldTo(g,false);});geometry();
-  }
-  groups.forEach(g=>foldTo(g,true));hit(q('[data-scenario="accepted"]'));
-  assert(el('pass').dataset.emphasis==='active'&&el('inspect').dataset.emphasis==='active'&&el('defer').dataset.emphasis==='quiet','Primary trace');
-  const d=el('pass').querySelector('.pg-route').getAttribute('d');hit(q('[data-scenario="review"]'));
-  assert(el('pass').dataset.emphasis==='quiet'&&el('defer').dataset.emphasis==='active'&&el(ends.pass[1]).dataset.emphasis==='quiet','Alternate trace');assert(el('pass').querySelector('.pg-route').getAttribute('d')===d,'Scenario moved geometry');
-  hit(el('pass'));assert(el('pass').dataset.emphasis==='active'&&el('inspect').dataset.emphasis==='quiet'&&el(ends.inspect[0]).dataset.emphasis==='quiet','Exact endpoints in selection');
-  foldTo(groups[1],false);hit(el('pass'));hit(el('pass'));assert(q('#detail').textContent.includes(el(ends.pass[1]).getAttribute('aria-label').split(': ')[1]),'Original endpoint lost');
-  q('#detail button').click();assert(el(ends.pass[0])?.getAttribute('aria-pressed')==='true','Inspector did not reveal original source');
+  foldTo('authorize',false);foldTo('card-service',false);check();
+  foldTo('card-service',true);check();foldTo('authorize',true);
+  const depth=id=>lineage(id).length;[...groups].sort((a,b)=>depth(b)-depth(a)).forEach(g=>foldTo(g,false));check();
+  [...groups].sort((a,b)=>depth(a)-depth(b)).forEach(g=>foldTo(g,true));
+  hit(q('[data-scenario="standard"]'));
+  assert(el('approve-primary').dataset.emphasis==='active'&&el('send-primary').dataset.emphasis==='active'&&el('decline-payment').dataset.emphasis==='quiet','Primary trace');
+  const d=el('approve-primary').querySelector('.pg-route').getAttribute('d');hit(q('[data-scenario="declined-card"]'));
+  assert(el('approve-primary').dataset.emphasis==='quiet'&&el('decline-payment').dataset.emphasis==='active'&&el(ends['approve-primary'][1]).dataset.emphasis==='quiet','Alternate trace');assert(el('approve-primary').querySelector('.pg-route').getAttribute('d')===d,'Scenario moved geometry');
+  hit(el('approve-primary'));assert(el('approve-primary').dataset.emphasis==='active'&&el('send-primary').dataset.emphasis==='quiet'&&el(ends['send-primary'][0]).dataset.emphasis==='quiet','Exact endpoints in selection');
+  foldTo('card-service',false);hit(el('enqueue-ship'));assert(q('#detail').textContent.includes(el(ends['enqueue-ship'][1]).getAttribute('aria-label').split(': ')[1]),'Original endpoint lost');
+  q('#detail button').click();assert(el(ends['enqueue-ship'][0])?.getAttribute('aria-pressed')==='true','Inspector did not reveal original source');
   hit(q('[data-scenario="all"]'));groups.forEach(g=>foldTo(g,true));assert(!q('[data-emphasis=quiet]'),'Reset left dimming');
-  assert(document.documentElement.scrollWidth<=innerWidth+1,'Horizontal page overflow');return {plate:document.title,viewport:innerWidth,foldCombinations:2**groups.length,routesChecked:routed};
+  assert(document.documentElement.scrollWidth<=innerWidth+1,'Horizontal page overflow');return {plate:document.title,viewport:innerWidth,foldStates,routesChecked:routed};
 }

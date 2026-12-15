@@ -37,7 +37,6 @@ body.pg { margin:0; background:var(--pg-paper) } .pg *, .pg *::before, .pg *::af
 .pg .pg-inspector h3 { margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--pg-muted) }
 .pg .pg-step { display:block;width:100%;text-align:left;margin:5px 0;color:var(--pg-ink);overflow-wrap:anywhere }
 .pg .pg-foot { justify-content:space-between;font-size:12px;margin-top:12px }
-.pg .pg-foot nav { display:flex;gap:12px;flex-wrap:wrap }
 .pg .pg-search { display:block;width:100%;font:inherit;color:inherit;border:1px solid var(--pg-rule);border-radius:5px;padding:6px 8px }
 .pg .pg-scope,.pg .pg-node { stroke:var(--pg-border);stroke-width:1.25;fill:var(--pg-card) }
 .pg .pg-scope {fill:var(--pg-scope)} .pg .pg-scope[data-kind=worker] {fill:var(--pg-inner)} .pg .pg-scope[data-kind=function] {fill:var(--pg-card);stroke-dasharray:4 3}
